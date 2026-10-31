@@ -1,2 +1,11 @@
-{% extends "base.html" %}{% block body %}
-<div class="card"><h2>Notice</h2><p class="err">{{ msg }}</p><p><a href="/">Home</a></p></div>{% endblock %}
+{% extends "base.html" %}
+{% block body %}
+<div class="card" style="max-width: 500px; margin: 50px auto; text-align: center;">
+  <div style="font-size: 2.5rem; margin-bottom: 12px; color: var(--danger);">&#9888;</div>
+  <h2>Security Notice</h2>
+  <div class="err-box" style="text-align: left; margin: 20px 0;">
+    {{ msg }}
+  </div>
+  <p><a href="/" style="display: inline-block; background: var(--primary); color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600;">Return to Safety</a></p>
+</div>
+{% endblock %}

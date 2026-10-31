@@ -1,0 +1,194 @@
+<mxfile host="app.diagrams.net" modified="2026-10-31T00:00:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="ironpeak-threat-model" name="IronPeak Fitness DFD Level 1">
+    <mxGraphModel dx="1422" dy="894" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Trust Boundary 1 -->
+        <mxCell id="tb1" value="Trust Boundary 1: Untrusted Public Client / Web Application" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;strokeColor=#d32f2f;strokeWidth=2;fillColor=none;fontColor=#d32f2f;align=left;verticalAlign=top;spacingLeft=10;spacingTop=5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="60" y="60" width="300" height="960" as="geometry" />
+        </mxCell>
+
+        <!-- Trust Boundary 2 -->
+        <mxCell id="tb2" value="Trust Boundary 2: Inter-Role Authorization (Member vs Trainer)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;strokeColor=#f57c00;strokeWidth=2;fillColor=none;fontColor=#f57c00;align=left;verticalAlign=top;spacingLeft=10;spacingTop=5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="400" y="440" width="760" height="580" as="geometry" />
+        </mxCell>
+
+        <!-- Trust Boundary 3 -->
+        <mxCell id="tb3" value="Trust Boundary 3: Application Runtime / Local Storage (SQLite)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;strokeColor=#7b1fa2;strokeWidth=2;fillColor=none;fontColor=#7b1fa2;align=left;verticalAlign=top;spacingLeft=10;spacingTop=5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="1200" y="60" width="340" height="960" as="geometry" />
+        </mxCell>
+
+        <!-- Trust Boundary 4 -->
+        <mxCell id="tb4" value="Trust Boundary 4: Application Server / External Cloud SMS Provider" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;strokeColor=#388e3c;strokeWidth=2;fillColor=none;fontColor=#388e3c;align=left;verticalAlign=top;spacingLeft=10;spacingTop=5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="400" y="60" width="760" height="180" as="geometry" />
+        </mxCell>
+
+        <!-- External Entities -->
+        <mxCell id="ee1" value="EE1: Gym Member&#xa;(Browser / Mobile App)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontStyle=1;fontSize=13" vertex="1" parent="1">
+          <mxGeometry x="100" y="140" width="220" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ee2" value="EE2: Personal Trainer&#xa;(Web Browser)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontStyle=1;fontSize=13" vertex="1" parent="1">
+          <mxGeometry x="100" y="520" width="220" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ee3" value="EE3: External SMS Gateway&#xa;(Telco API Provider)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ede7f6;strokeColor=#512da8;fontStyle=1;fontSize=13" vertex="1" parent="1">
+          <mxGeometry x="880" y="100" width="240" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Processes -->
+        <mxCell id="p1" value="P1: Authentication &amp;&#xa;Session Broker&#xa;(/login, /register, /api/v1/login)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#fbc02d;fontStyle=1;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="450" y="270" width="210" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2" value="P2: Password Reset &amp;&#xa;OTP Manager&#xa;(/forgot, /reset)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#fbc02d;fontStyle=1;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="450" y="100" width="210" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p3" value="P3: Member Profile &amp;&#xa;Goals Controller&#xa;(/member, /goals)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#fbc02d;fontStyle=1;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="450" y="490" width="210" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p4" value="P4: Session Booking&#xa;Engine&#xa;(/book)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#fbc02d;fontStyle=1;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="450" y="650" width="210" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p5" value="P5: Trainer Dashboard &amp;&#xa;Plan Authoring&#xa;(/trainer, /trainer/plan)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#fbc02d;fontStyle=1;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="450" y="810" width="210" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p6" value="P6: Mobile REST API&#xa;Dispatcher&#xa;(/api/v1/members/&lt;id&gt;)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#fbc02d;fontStyle=1;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="780" y="570" width="210" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Data Stores -->
+        <mxCell id="ds1" value="DS1: SQLite Database (gym.db)&#xa;[users, bookings]" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#e8f5e9;strokeColor=#388e3c;fontStyle=1;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="1270" y="380" width="200" height="150" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ds2" value="DS2: Client Session Store&#xa;(Signed Flask Cookie)" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;fillColor=#fbe9e7;strokeColor=#d84315;fontStyle=1;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="100" y="320" width="220" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Connectors / Data Flows -->
+        <!-- DF01: Login Form -->
+        <mxCell id="df01" value="DF01: Credentials" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;" edge="1" parent="1" source="ee1" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DF02: Set Session Cookie -->
+        <mxCell id="df02" value="DF02: Set Session Cookie" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;dashed=1;" edge="1" parent="1" source="p1" target="ds2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DF03: Forgot Request -->
+        <mxCell id="df03" value="DF03: Forgot Request (username)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;" edge="1" parent="1" source="ee1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DF04: Dispatch OTP -->
+        <mxCell id="df04" value="DF04: Dispatch OTP (SMS_API_KEY)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#388e3c;" edge="1" parent="1" source="p2" target="ee3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DF05: Submit OTP & Reset -->
+        <mxCell id="df05" value="DF05: Submit OTP &amp; New Pwd" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.9;exitY=0.2;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;strokeWidth=2;" edge="1" parent="1" source="ee1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DF06: Query / Update Auth -->
+        <mxCell id="df06" value="DF06: Validate Credentials &amp; Update Password" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0;entryDx=0;entryDy=37.5;entryPerimeter=0;strokeWidth=2;" edge="1" parent="1" source="p1" target="ds1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DF07: Goals & Health Notes -->
+        <mxCell id="df07" value="DF07: Update Goals &amp; Health Notes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;" edge="1" parent="1" source="ee1" target="p3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="360" y="210" />
+              <mxPoint x="360" y="540" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DF08: Store Goals -->
+        <mxCell id="df08" value="DF08: Write Goals &amp; Health Notes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeWidth=2;" edge="1" parent="1" source="p3" target="ds1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="720" y="540" />
+              <mxPoint x="720" y="455" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DF09: Booking Request -->
+        <mxCell id="df09" value="DF09: POST /book (date, time)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;" edge="1" parent="1" source="ee1" target="p4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="340" y="230" />
+              <mxPoint x="340" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DF10: Insert Booking -->
+        <mxCell id="df10" value="DF10: Insert Booking Record" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.05;entryY=0.8;entryDx=0;entryDy=0;entryPerimeter=0;strokeWidth=2;" edge="1" parent="1" source="p4" target="ds1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="740" y="700" />
+              <mxPoint x="740" y="500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DF11: Trainer Save Plan -->
+        <mxCell id="df11" value="DF11: POST /trainer/plan (member_id, plan)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;" edge="1" parent="1" source="ee2" target="p5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="360" y="580" />
+              <mxPoint x="360" y="860" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DF12: Update Workout Plan -->
+        <mxCell id="df12" value="DF12: UPDATE workout_plan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;strokeWidth=2;" edge="1" parent="1" source="p5" target="ds1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1370" y="860" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DF13: API Member Request -->
+        <mxCell id="df13" value="DF13: GET /api/v1/members/&lt;id&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#d32f2f;" edge="1" parent="1" source="ee1" target="p6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="380" y="180" />
+              <mxPoint x="380" y="620" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DF14: Query User Full Row -->
+        <mxCell id="df14" value="DF14: SELECT * FROM users WHERE id=?" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.7;entryDx=0;entryDy=0;entryPerimeter=0;strokeWidth=2;strokeColor=#d32f2f;" edge="1" parent="1" source="p6" target="ds1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DF15: Return Complete Record (incl. Hash & Notes) -->
+        <mxCell id="df15" value="DF15: JSON Response (BOLA / Unfiltered PII)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.8;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#d32f2f;dashed=1;" edge="1" parent="1" source="p6" target="ee1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="885" y="730" />
+              <mxPoint x="360" y="730" />
+              <mxPoint x="360" y="212" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

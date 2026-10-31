@@ -1,10 +1,33 @@
-{% extends "base.html" %}{% block body %}
-<div class="card" style="max-width:420px;margin:30px auto">
-<h2>Join IronPeak</h2>
-{% if error %}<p class="err">{{ error }}</p>{% endif %}
-<form method="post">
-<label>Full name</label><input name="full_name" required>
-<label>Username</label><input name="username" required>
-<label>Password</label><input name="password" type="password" required>
-<label>Mobile</label><input name="phone">
-<button>Join (Monthly plan)</button></form></div>{% endblock %}
+{% extends "base.html" %}
+{% block body %}
+<div class="card" style="max-width: 440px; margin: 30px auto;">
+  <h2>Join IronPeak Fitness</h2>
+  <p class="muted">Create your member account to access gyms and personal training.</p>
+
+  {% if error %}
+    <div class="err-box">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="/register">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="full_name"><strong>Full Name</strong></label>
+    <input id="full_name" name="full_name" type="text" placeholder="e.g. Priya Sharma" required autofocus>
+
+    <label for="username"><strong>Username</strong></label>
+    <input id="username" name="username" type="text" placeholder="Unique username" pattern="[a-zA-Z0-9._-]+" title="Alphanumeric, dots, hyphens and underscores only" required>
+
+    <label for="password"><strong>Password</strong></label>
+    <input id="password" name="password" type="password" minlength="8" placeholder="At least 8 characters" required>
+
+    <label for="phone"><strong>Mobile Number</strong></label>
+    <input id="phone" name="phone" type="tel" pattern="[0-9]{10}" placeholder="10-digit Indian mobile number" title="Please enter a valid 10-digit mobile number" required>
+
+    <button type="submit" style="width: 100%; margin-top: 10px;">Complete Registration (Monthly Plan)</button>
+  </form>
+
+  <p class="muted" style="margin-top: 20px; text-align: center;">
+    Already a member? <a href="/login" style="color: var(--primary); text-decoration: none;">Sign in here</a>
+  </p>
+</div>
+{% endblock %}

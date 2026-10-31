@@ -1,10 +1,29 @@
-{% extends "base.html" %}{% block body %}
-<div class="card" style="max-width:380px;margin:40px auto">
-<h2>Sign in</h2>
-{% if error %}<p class="err">{{ error }}</p>{% endif %}
-<form method="post">
-<label>Username</label><input name="username">
-<label>Password</label><input name="password" type="password">
-<button>Login</button></form>
-<p class="muted"><a href="/forgot">Forgot password?</a> &middot; New member? <a href="/register">Join here</a></p>
-</div>{% endblock %}
+{% extends "base.html" %}
+{% block body %}
+<div class="card" style="max-width: 400px; margin: 40px auto;">
+  <h2>Sign in</h2>
+  <p class="muted">Enter your IronPeak credentials to access your dashboard.</p>
+  
+  {% if error %}
+    <div class="err-box">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="/login">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    
+    <label for="username"><strong>Username</strong></label>
+    <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+
+    <label for="password"><strong>Password</strong></label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+    <button type="submit" style="width: 100%; margin-top: 8px;">Sign In</button>
+  </form>
+
+  <p class="muted" style="margin-top: 20px; text-align: center;">
+    <a href="/forgot" style="color: var(--primary); text-decoration: none;">Forgot password?</a> 
+    &middot; 
+    New member? <a href="/register" style="color: var(--primary); text-decoration: none;">Join here</a>
+  </p>
+</div>
+{% endblock %}

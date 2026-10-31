@@ -1,18 +1,88 @@
-{% extends "base.html" %}{% block body %}
-<div class="card"><h2>Let's go, {{ me.full_name }}!</h2>
-<p>Plan: <strong>{{ me.plan }}</strong> &middot; valid till {{ me.plan_expiry }} &middot; Trainer: <strong>{{ me.trainer }}</strong></p></div>
-<div class="card"><h3>My workout plan</h3><pre>{{ me.workout_plan or 'Your trainer has not written a plan yet.' }}</pre></div>
-<div class="card"><h3>My goals and health notes</h3>
-<p class="muted">Your trainer reads this before every session.</p>
-<form method="post" action="/goals">
-<label>Fitness goals</label><textarea name="goals" rows="2">{{ me.goals or '' }}</textarea>
-<label>Injuries or health conditions</label><textarea name="health_notes" rows="2">{{ me.health_notes or '' }}</textarea>
-<button>Save</button></form></div>
-<div class="card"><h3>Personal training sessions</h3>
-<table><tr><th>Date</th><th>Time</th></tr>
-{% for b in bookings %}<tr><td>{{ b.slot_date }}</td><td>{{ b.slot_time }}</td></tr>
-{% else %}<tr><td colspan="2" class="muted">No sessions booked</td></tr>{% endfor %}</table>
-<form method="post" action="/book" style="margin-top:12px">
-<div class="row"><div><label>Date</label><input type="date" name="slot_date" value="{{ today }}"></div>
-<div><label>Time</label><select name="slot_time"><option>06:00</option><option>07:00</option><option>08:00</option><option>18:00</option><option>19:00</option><option>20:00</option></select></div></div>
-<button>Book session</button></form></div>{% endblock %}
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2>Welcome back, {{ me.full_name }}!</h2>
+  <p class="muted">
+    Active Membership: <strong>{{ me.plan }}</strong> &middot; 
+    Valid until: <strong>{{ me.plan_expiry }}</strong> &middot; 
+    Assigned Trainer: <strong>{{ me.trainer or 'Unassigned' }}</strong>
+  </p>
+</div>
+
+{% if success_msg %}
+  <div class="ok-box">{{ success_msg }}</div>
+{% endif %}
+
+<div class="card">
+  <h3>My Personalized Workout Plan</h3>
+  <pre>{{ me.workout_plan or 'Your personal trainer has not uploaded a workout plan yet. Check back soon!' }}</pre>
+</div>
+
+<div class="card">
+  <h3>My Goals &amp; Medical Health Notes</h3>
+  <p class="muted">
+    Your personal trainer reviews this medical information before every session. Governed under DPDP Act 2023.
+  </p>
+  <form method="post" action="/goals">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="goals"><strong>Fitness Goals</strong></label>
+    <textarea id="goals" name="goals" rows="2" placeholder="e.g., Weight loss, marathon training, posture correction">{{ me.goals or '' }}</textarea>
+
+    <label for="health_notes"><strong>Injuries &amp; Medical Conditions (Confidential)</strong></label>
+    <textarea id="health_notes" name="health_notes" rows="2" placeholder="e.g., Asthma, previous back surgery, hypertension">{{ me.health_notes or '' }}</textarea>
+
+    <button type="submit">Save Health Profile</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Personal Training Sessions</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bookings %}
+        <tr>
+          <td>{{ b.slot_date }}</td>
+          <td>{{ b.slot_time }}</td>
+          <td><span style="color: var(--primary); font-weight: 600;">Confirmed</span></td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="3" class="muted" style="text-align: center; padding: 20px;">No upcoming personal training sessions booked.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <form method="post" action="/book" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h4>Book a New Session with {{ me.trainer or 'Trainer' }}</h4>
+    
+    <div class="row">
+      <div>
+        <label for="slot_date"><strong>Session Date</strong></label>
+        <input id="slot_date" type="date" name="slot_date" value="{{ today }}" min="{{ today }}" required>
+      </div>
+      <div>
+        <label for="slot_time"><strong>Time Slot</strong></label>
+        <select id="slot_time" name="slot_time" required>
+          <option value="06:00">06:00 AM</option>
+          <option value="07:00">07:00 AM</option>
+          <option value="08:00">08:00 AM</option>
+          <option value="18:00">06:00 PM</option>
+          <option value="19:00">07:00 PM</option>
+          <option value="20:00">08:00 PM</option>
+        </select>
+      </div>
+    </div>
+    <button type="submit">Confirm Booking</button>
+  </form>
+</div>
+{% endblock %}
