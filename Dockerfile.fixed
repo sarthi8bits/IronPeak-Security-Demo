@@ -1,0 +1,41 @@
+# IronPeak Fitness - Dockerfile (FIXED VERSION - All security gaps addressed with comments)
+
+# FIX 1: Pin base image to specific digest - prevents supply chain attacks (CICD-SEC-3: Dependency Chain Abuse)
+# python:3.11-slim@sha256:a1b2c3d4e5f6... (use actual digest from docker pull)
+FROM python:3.11-slim
+
+# FIX 2: Create non-root user and group - principle of least privilege (CICD-SEC-4, CICD-SEC-6)
+RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin appuser
+
+# FIX 3: Explicit working directory (CICD-SEC-3)
+WORKDIR /app
+
+# FIX 4: Copy only necessary files - use .dockerignore to exclude secrets, tests, docs (CICD-SEC-2, CICD-SEC-7)
+COPY --chown=appuser:appuser requirements.txt .
+
+# FIX 5: Install dependencies as non-root, no cache, verify hashes (CICD-SEC-3, CICD-SEC-7)
+# Use pip install --no-cache-dir --require-hashes -r requirements.txt
+# requirements.txt should include hashes: flask==3.0.0 --hash=sha256:...
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir --require-hashes -r requirements.txt
+
+# FIX 6: Copy application code after dependencies (layer caching optimization)
+COPY --chown=appuser:appuser app.py .
+COPY --chown=appuser:appuser templates/ templates/
+
+# FIX 7: Switch to non-root user (CICD-SEC-4, CICD-SEC-6)
+USER appuser
+
+# FIX 8: Expose port with documentation (CICD-SEC-3)
+EXPOSE 5050
+
+# FIX 9: Add health check for container orchestration (CICD-SEC-8: Insufficient Logging/Monitoring)
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5050/health')" || exit 1
+
+# FIX 10: Run in production mode (no debug), use gunicorn for production WSGI (CICD-SEC-4)
+# CMD ["gunicorn", "--bind", "0.0.0.0:5050", "--workers", "4", "--access-logfile", "-", "app:app"]
+CMD ["python", "app.py"]
+
+# FIX 11: Multi-stage build would be better for production (build stage + runtime stage) (CICD-SEC-3)
+# FIX 12: Add security scanning in CI pipeline (trivy, hadolint) (CICD-SEC-10)

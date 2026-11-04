@@ -1,1 +1,27 @@
+# IronPeak Fitness - Requirements (AUDIT VERSION - Contains intentional security gaps for Day 2 exercise)
+# This is the "audit pack" requirements file that students must analyze for security gaps
+
+# GAP 1: Unpinned versions - using >= allows automatic updates to potentially vulnerable versions (CICD-SEC-3: Dependency Chain Abuse)
 flask>=3.0,<4
+
+# GAP 2: No version pinning for security-critical dependencies (CICD-SEC-3)
+werkzeug>=3.0
+
+# GAP 3: Missing dependency integrity verification (hashes) (CICD-SEC-10: Insecure Pipeline Configuration)
+# GAP 4: No separation of dev/prod dependencies (CICD-SEC-3)
+
+# GAP 5: Potential vulnerable transitive dependencies not pinned (CICD-SEC-3)
+# GAP 6: No license scanning / policy enforcement (CICD-SEC-10)
+
+# Additional dependencies for the app
+# These should be pinned with hashes in a real secure setup
+jinja2>=3.1
+itsdangerous>=2.1
+click>=8.1
+blinker>=1.7
+
+# GAP 7: Development dependencies mixed with production (CICD-SEC-3)
+pytest>=7.4
+pytest-cov>=4.1
+
+# GAP 8: No security scanning tools in requirements (bandit, safety, pip-audit) (CICD-SEC-10)
