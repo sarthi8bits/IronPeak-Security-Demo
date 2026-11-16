@@ -119,7 +119,7 @@ Each fix follows the same pattern: **1) do it on OLD → show the problem, 2) do
    ```
    coach.vikas|4b064b51defaa4545cabf2141aaffcf7
    coach.anjali|4b064b51defaa4545cabf2141aaffcf7
-   rahul|7b7f71bff78951c020e9c647a32bb839
+   rahul|7b7f71bf... (32 hex characters)
    ```
 3. Point out:
    - These are **plain MD5**: 32 hex characters, no salt, and billions of guesses per second on a GPU.

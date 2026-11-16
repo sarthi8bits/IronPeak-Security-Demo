@@ -131,7 +131,7 @@ Exfiltrate other members' private medical notes, phone numbers, and password has
      "full_name": "Sneha Pawar",
      "phone": "9322222222",
      "health_notes": "Old knee ligament injury (left)",
-     "password": "7b7f71bff78951c020e9c647a32bb839",
+     "password": "<32-char MD5 hash, redacted>",
      "plan": "Quarterly",
      "reset_otp": null
    }
@@ -343,9 +343,9 @@ Extract credentials from source code and forge administrative cookies or crack m
 ### Step-by-Step: How to Execute the Breach (On Vulnerable App)
 1. Inspect `app.py`:
    - Line 23: `app.secret_key = "ironpeak"`
-   - Line 26: `SMS_API_KEY = "sms_live_IRONPEAK_55c9a1e7"`
+   - Line 26: `SMS_API_KEY = "sms_live_<redacted>"`
 2. Check database password hash for user `rahul`:
-   - Hash stored: `7b7f71bff78951c020e9c647a32bb839`
+   - Hash stored: `7b7f71bf...` (32-char unsalted MD5)
 3. Enter this hash into any public MD5 lookup site (or run `hashcat` / `john`):
    - Result: Instantly cracks to **`Rahul@123`**!
 4. With the known `secret_key = "ironpeak"`, an attacker uses `flask-unsign` to forge a session cookie:
@@ -362,7 +362,7 @@ Extract credentials from source code and forge administrative cookies or crack m
 1. Ingest `SECRET_KEY` and `SMS_API_KEY` from environment variables, using a 256-bit secure token fallback:
    ```python
    app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
-   SMS_API_KEY = os.environ.get("SMS_API_KEY", "sms_live_IRONPEAK_55c9a1e7")
+   SMS_API_KEY = os.environ.get("SMS_API_KEY")   # no default - see Break Project
    ```
 2. Upgrade password hashing to `werkzeug.security` (salted scrypt / pbkdf2):
    ```python

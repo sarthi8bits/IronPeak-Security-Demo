@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Secrets and local configuration - never commit
+.env
+.env.*
+
+# Runtime data: created on first run, holds password hashes and health data
+gym.db
+gym.db-*
+*.db.bak
+logs/
+
+# Day 2 CI exercise files are kept local only (the vulnerable ci.yml must never run on GitHub)
+.github/
+
+# OS / tool output
+.DS_Store
+selenium_screenshots/

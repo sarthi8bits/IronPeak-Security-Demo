@@ -1,0 +1,13 @@
+# Historical gitleaks findings, reviewed and accepted (Break Project, 16 Nov).
+# All are the course-provided TRAINING SMS key (sms_live_IRONPEAK_...) or an MD5 example hash in
+# commits 9973483 / d72f55b. The key was never a live credential; it is treated as compromised and
+# rotated (no longer referenced anywhere - SMS_API_KEY has no default). History is not rewritten
+# because the repository is already shared on GitHub. New findings are NOT ignored.
+d72f55ba7bfd72a139e732efc84163a456a4abe0:app.py:generic-api-key:37
+d72f55ba7bfd72a139e732efc84163a456a4abe0:HANDS_ON_LAB_GUIDE.md:generic-api-key:134
+d72f55ba7bfd72a139e732efc84163a456a4abe0:HANDS_ON_LAB_GUIDE.md:generic-api-key:346
+d72f55ba7bfd72a139e732efc84163a456a4abe0:HANDS_ON_LAB_GUIDE.md:generic-api-key:365
+d72f55ba7bfd72a139e732efc84163a456a4abe0:BREACH_SCENARIOS_AND_FIXES.md:generic-api-key:138
+d72f55ba7bfd72a139e732efc84163a456a4abe0:BREACH_SCENARIOS_AND_FIXES.md:generic-api-key:325
+d72f55ba7bfd72a139e732efc84163a456a4abe0:BREACH_SCENARIOS_AND_FIXES.md:generic-api-key:340
+9973483cdb6ce51839a40512077cf460bbceb8f6:app.py:generic-api-key:26

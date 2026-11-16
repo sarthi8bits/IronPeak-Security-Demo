@@ -135,7 +135,7 @@ curl -b session_cookie http://127.0.0.1:5050/api/v1/members/4
   "full_name": "Sneha Pawar",
   "phone": "9322222222",
   "health_notes": "Old knee ligament injury (left)",
-  "password": "7b7f71bff78951c020e9c647a32bb839",
+  "password": "<32-char MD5 hash, redacted>",
   "reset_otp": null
 }
 ```
@@ -322,7 +322,7 @@ The attacker learns table names (`users`), column names (`username`, `password`)
 
 ### 1.1 The Vulnerability & Root Cause
 1. `app.secret_key = "ironpeak"` was hardcoded. An attacker could use tools like `flask-unsign` to decode and forge arbitrary session cookies setting `role="trainer"`.
-2. `SMS_API_KEY = "sms_live_IRONPEAK_55c9a1e7"` was hardcoded in source control.
+2. `SMS_API_KEY = "sms_live_<redacted>"` was hardcoded in source control.
 3. Passwords were saved using unsalted MD5:
    ```python
    def hash_password(password):
@@ -337,7 +337,7 @@ The attacker learns table names (`users`), column names (`username`, `password`)
    ```
 2. **Environment Variable for External APIs:**
    ```python
-   SMS_API_KEY = os.environ.get("SMS_API_KEY", "sms_live_IRONPEAK_55c9a1e7")
+   SMS_API_KEY = os.environ.get("SMS_API_KEY")   # no default - see Break Project
    ```
 3. **Modern Cryptographic Password Hashing:**
    ```python
