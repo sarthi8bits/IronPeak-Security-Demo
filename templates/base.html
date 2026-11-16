@@ -63,7 +63,12 @@
       color: var(--accent);
       border: 1px solid rgba(132, 204, 22, 0.3);
     }
-    header a.logout-link {
+    header .logout-form { margin: 0; }
+    header .logout-link {
+      font: inherit;
+      font-size: 0.9rem;
+      background: transparent;
+      cursor: pointer;
       color: #94a3b8;
       text-decoration: none;
       padding: 5px 12px;
@@ -71,7 +76,7 @@
       border: 1px solid #334155;
       transition: all 0.2s;
     }
-    header a.logout-link:hover {
+    header .logout-link:hover {
       color: #fff;
       background: #1e293b;
       border-color: #475569;
@@ -191,7 +196,10 @@
       {% if user %}
         <span>{{ user.name }}</span>
         <span class="role-badge">{{ user.role }}</span>
-        <a class="logout-link" href="/logout">Logout</a>
+        <form class="logout-form" method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="logout-link">Logout</button>
+        </form>
       {% endif %}
     </div>
   </header>

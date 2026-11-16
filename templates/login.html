@@ -7,6 +7,9 @@
   {% if error %}
     <div class="err-box">{{ error }}</div>
   {% endif %}
+  {% if info %}
+    <div class="ok-box">{{ info }}</div>
+  {% endif %}
 
   <form method="post" action="/login">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

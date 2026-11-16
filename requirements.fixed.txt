@@ -30,6 +30,12 @@ blinker==1.7.0 \
     --hash=sha256:3939393939393939393939393939393939393939393939393939393939393939 \
     --hash=sha256:4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a
 
+# Day 4 authentication dependencies (regenerate hashes with pip-compile --generate-hashes)
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+pyotp==2.12.0
+qrcode==8.2
+
 # FIX 4: Security scanning tools in separate dev-requirements.txt (CICD-SEC-10)
 # See dev-requirements.txt for: bandit, safety, pip-audit, pytest, trivy, etc.
 
