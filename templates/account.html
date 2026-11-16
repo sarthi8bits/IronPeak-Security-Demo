@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card" style="max-width: 640px; margin: 30px auto;">
+  <h2>My account</h2>
+  <p class="muted">Signed in as <strong>{{ user.username }}</strong> ({{ user.role }}).
+    <a href="/" style="color: var(--primary); text-decoration: none;">Back to dashboard</a></p>
+
+  {% if error %}
+    <div class="err-box">{{ error }}</div>
+  {% endif %}
+  {% if info %}
+    <div class="ok-box">{{ info }}</div>
+  {% endif %}
+
+  <h3>Change password</h3>
+  <p class="muted">At least 12 characters. Long passphrases are best; common passwords are rejected.
+    Changing your password signs out all your other sessions.</p>
+  <form method="post" action="/account/password">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="current_password"><strong>Current password</strong></label>
+    <input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+
+    <label for="new_password"><strong>New password</strong></label>
+    <input id="new_password" name="new_password" type="password" minlength="12" maxlength="128"
+           autocomplete="new-password" required>
+
+    <button type="submit">Change password</button>
+  </form>
+</div>
+
+<div class="card" style="max-width: 640px; margin: 0 auto 30px;">
+  <h3>Active sessions</h3>
+  <table>
+    <thead><tr><th>Started</th><th>Last active</th><th>IP / browser</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sessions %}
+      <tr>
+        <td>{{ s.created }}</td>
+        <td>{{ s.last_seen }}</td>
+        <td class="muted">{{ s.ip }}<br>{{ s.agent }}</td>
+        <td>{% if s.current %}<strong>This session</strong>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <form method="post" action="/account/sessions/revoke" style="margin-top: 16px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="revoke_password"><strong>Confirm with your password to sign out all other sessions</strong></label>
+    <input id="revoke_password" name="current_password" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign out other sessions</button>
+  </form>
+</div>
+{% endblock %}

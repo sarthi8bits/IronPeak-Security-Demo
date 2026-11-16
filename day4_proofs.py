@@ -8,7 +8,6 @@ attack still WORKS (vulnerable) or is BLOCKED.
     python3 day4_proofs.py                 # current working tree (after)
     python3 day4_proofs.py /path/to/old    # e.g. a `git worktree` of day4-before
 """
-import hashlib
 import importlib.util
 import os
 import re
@@ -34,12 +33,24 @@ def load_app():
             shutil.copy(os.path.join(APP_DIR, name), tmp)
     shutil.copytree(os.path.join(APP_DIR, "templates"), os.path.join(tmp, "templates"))
     os.environ["IRONPEAK_DB"] = os.path.join(tmp, "gym.db")
-    spec = importlib.util.spec_from_file_location(f"app_{id(tmp)}", os.path.join(tmp, "app.py"))
+    os.environ["IRONPEAK_LOG_DIR"] = os.path.join(tmp, "logs")
+    name = f"app_{id(tmp)}"
+    spec = importlib.util.spec_from_file_location(name, os.path.join(tmp, "app.py"))
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod   # lets Flask find this copy's own templates/ folder
     spec.loader.exec_module(mod)
     mod.DB_PATH = os.path.join(tmp, "gym.db")
     mod.init_db()
     mod.app.config["TESTING"] = True
+    con = sqlite3.connect(mod.DB_PATH)
+    for q in ("DELETE FROM login_failures", "DELETE FROM sessions",
+              "UPDATE users SET totp_secret=NULL, totp_last_step=NULL"):
+        try:
+            con.execute(q)
+        except sqlite3.Error:
+            pass   # table/column does not exist in this version
+    con.commit()
+    con.close()
     return mod, mod.app.test_client(), mod.DB_PATH
 
 
@@ -99,14 +110,15 @@ def proof_weak_password():
 def proof_hash_algorithm():
     mod, c, db = load_app()
     con = sqlite3.connect(db)
-    # Plant a legacy MD5 hash, as left over from v1.0
+    # Plant a legacy hash (werkzeug scrypt, as used before Day 4)
+    from werkzeug.security import generate_password_hash
     con.execute("UPDATE users SET password=? WHERE username='tejas'",
-                (hashlib.md5(b"Tejas@123").hexdigest(),))
+                (generate_password_hash("Tejas@123", method="scrypt"),))
     con.commit()
     login(c, "tejas", "Tejas@123")
     h = con.execute("SELECT password FROM users WHERE username='tejas'").fetchone()[0]
     algo = h.split("$")[1] if h.startswith("$") else h.split(":")[0]
-    record("4. Legacy MD5 user logs in -> hash upgraded to Argon2id?", not h.startswith("$argon2id$"),
+    record("4. Legacy scrypt user logs in -> hash upgraded to Argon2id?", not h.startswith("$argon2id$"),
            f"stored hash is now '{algo}'")
 
 

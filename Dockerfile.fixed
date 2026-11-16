@@ -20,7 +20,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir --require-hashes -r requirements.txt
 
 # FIX 6: Copy application code after dependencies (layer caching optimization)
-COPY --chown=appuser:appuser app.py .
+COPY --chown=appuser:appuser app.py common-passwords.txt ./
 COPY --chown=appuser:appuser templates/ templates/
 
 # FIX 7: Switch to non-root user (CICD-SEC-4, CICD-SEC-6)
@@ -31,7 +31,7 @@ EXPOSE 5050
 
 # FIX 9: Add health check for container orchestration (CICD-SEC-8: Insufficient Logging/Monitoring)
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5050/health')" || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5050/login')" || exit 1
 
 # FIX 10: Run in production mode (no debug), use gunicorn for production WSGI (CICD-SEC-4)
 # CMD ["gunicorn", "--bind", "0.0.0.0:5050", "--workers", "4", "--access-logfile", "-", "app:app"]

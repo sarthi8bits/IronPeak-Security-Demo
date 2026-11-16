@@ -1,0 +1,18 @@
+# Only app.py, common-passwords.txt, templates/ and requirements.txt belong in the image (ASVS 13.4.1)
+.git
+.github
+.env
+.env.*
+venv
+.venv
+__pycache__
+*.pyc
+gym.db
+gym.db-*
+*.db.bak
+logs
+security-reports
+*.md
+*.pptx
+*.drawio
+kiranalink-orders-service

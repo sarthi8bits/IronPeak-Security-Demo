@@ -1,8 +1,9 @@
 """
-IronPeak Fitness - Member App (v3.0 Auth & Session Hardened)
-------------------------------------------------------------
+IronPeak Fitness - Member App (v4.0 Hardened)
+---------------------------------------------
 TRAINING APPLICATION - ITM Secure Application Development course.
-Hardened implementation compliant with OWASP ASVS 5.0 and DPDP Act 2023.
+Hardened against OWASP ASVS 5.0 (V6, V7, V8, V13, V14, V16) and the DPDP Act 2023.
+See SECURITY_FINDINGS.md and ASVS_CHECKLIST.md.
 
 Run:
     export SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
@@ -12,11 +13,14 @@ Run:
 import base64
 import hashlib
 import hmac
+import json
+import logging
 import os
+import re
 import secrets
 import sqlite3
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pyotp
 import qrcode
@@ -25,14 +29,19 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from flask import (Flask, g, jsonify, redirect, render_template, request,
                    session, url_for)
+from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash
+
+# Least privilege: every file this process creates (database, logs) is owner-only.
+os.umask(0o077)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("IRONPEAK_DB") or os.path.join(BASE_DIR, "gym.db")
+LOG_DIR = os.environ.get("IRONPEAK_LOG_DIR") or os.path.join(BASE_DIR, "logs")
 
 app = Flask(__name__)
 
-# DAY 4 FIX: Secret key MUST come from the environment - no hardcoded value and no
+# Secret key MUST come from the environment - no hardcoded value and no
 # silent random fallback (a random key breaks sessions on restart / across workers).
 app.secret_key = os.environ.get("SECRET_KEY")
 if not app.secret_key or len(app.secret_key) < 32:
@@ -41,17 +50,19 @@ if not app.secret_key or len(app.secret_key) < 32:
         "Generate one with: python3 -c 'import secrets; print(secrets.token_hex(32))'"
     )
 
-# DAY 4 FIX: Session cookie flags. Secure is ON by default; only a local http
-# dev run may switch it off with COOKIE_SECURE=0.
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "1") != "0"
 app.config.update(
+    # Session cookie flags. Secure is ON by default; only a local http dev run
+    # may switch it off with COOKIE_SECURE=0.
     SESSION_COOKIE_NAME="ironpeak_session",
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "1") != "0",
+    SESSION_COOKIE_SECURE=COOKIE_SECURE,
+    # Request limits: the largest legitimate form (a workout plan) is ~4 KB.
+    MAX_CONTENT_LENGTH=64 * 1024,
+    MAX_FORM_MEMORY_SIZE=32 * 1024,
+    MAX_FORM_PARTS=50,
 )
-
-# SECURITY FIX: Ingest external third-party API credentials securely from environment
-SMS_API_KEY = os.environ.get("SMS_API_KEY")
 
 # Session lifetime (enforced server-side in the sessions table)
 SESSION_IDLE_TIMEOUT = 15 * 60          # 15 minutes of inactivity
@@ -62,7 +73,7 @@ LOGIN_WINDOW = 15 * 60          # look-back window for failures
 MAX_FAILS_PER_USERNAME = 5      # account lockout threshold
 MAX_FAILS_PER_IP = 20           # password-spraying threshold
 
-# Password policy (NIST SP 800-63B / ASVS V6.2)
+# Password policy (NIST SP 800-63B / ASVS 6.2)
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128
 with open(os.path.join(BASE_DIR, "common-passwords.txt")) as fh:
@@ -70,12 +81,27 @@ with open(os.path.join(BASE_DIR, "common-passwords.txt")) as fh:
                           if line.strip() and not line.startswith("#")}
 PASSWORD_BANNED_WORDS = ("ironpeak", "password", "qwerty", "123456", "letmein", "welcome")
 
+# Input limits (ASVS 2.2 / request limits)
+USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{3,32}$")
+PHONE_RE = re.compile(r"^[0-9]{10}$")
+MAX_NAME = 80
+MAX_GOALS = 500
+MAX_HEALTH_NOTES = 1000
+MAX_WORKOUT_PLAN = 4000
+SLOT_TIMES = ("06:00", "07:00", "08:00", "18:00", "19:00", "20:00")
+BOOKING_HORIZON_DAYS = 90
+
 # Roles that must use TOTP MFA (most privileged role: trainers read health data)
 MFA_REQUIRED_ROLES = {"trainer"}
 MFA_MAX_ATTEMPTS = 5
 MFA_ISSUER = "IronPeak Fitness"
 
-# Rate limiting storage for OTP requests: {ip_or_user: [timestamps]}
+# Password-reset OTP limits
+OTP_LIFETIME = 600              # 10 minutes
+OTP_RESEND_COOLDOWN = 60        # one SMS per user per minute
+OTP_MAX_ATTEMPTS = 3
+
+# Rate limiting storage for OTP requests: {ip: [timestamps]} (single-process only)
 RATE_LIMIT_STORE = {}
 
 # Argon2id with OWASP-recommended parameters (argon2-cffi defaults: t=3, m=64 MiB, p=4)
@@ -85,11 +111,46 @@ PH = PasswordHasher()
 DUMMY_HASH = PH.hash(secrets.token_hex(16))
 
 
+# ---------------------------------------------------------------- security logging
+# One JSON object per line (ASVS 16.2.4) in logs/security.log, plus the append-only
+# audit_logs table. Never logged: passwords, OTP/TOTP codes, session ids, CSRF tokens.
+os.makedirs(LOG_DIR, mode=0o700, exist_ok=True)
+
+
+def _file_logger(name, filename, fmt, level):
+    """Logger writing only to LOG_DIR/filename (replaces handlers from an earlier import)."""
+    logger = logging.getLogger(name)
+    logger.setLevel(level)
+    logger.propagate = False
+    for old_handler in list(logger.handlers):
+        logger.removeHandler(old_handler)
+        old_handler.close()
+    handler = logging.FileHandler(os.path.join(LOG_DIR, filename), encoding="utf-8")
+    handler.setFormatter(logging.Formatter(fmt))
+    logger.addHandler(handler)
+    return logger
+
+
+security_log = _file_logger("ironpeak.security", "security.log", "%(message)s", logging.INFO)
+error_log = _file_logger("ironpeak.errors", "error.log", "%(asctime)s %(levelname)s %(message)s", logging.ERROR)
+
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+_FAILURE_WORDS = ("FAILED", "BLOCKED", "DENIED", "THROTTLED", "LOCKED", "EXPIRED", "EXCEEDED",
+                  "UNAUTHORIZED", "TOO_LARGE", "INVALID", "ERROR")
+
+
+def clean_for_log(value, limit=200):
+    """Neutralise log injection: strip CR/LF and other control characters, cap length."""
+    text = _CONTROL_CHARS.sub("?", str(value))
+    return text[:limit] + ("..." if len(text) > limit else "")
+
+
 # ---------------------------------------------------------------- database
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(DB_PATH)
+        g.db = sqlite3.connect(DB_PATH, timeout=5)   # wait instead of failing on a write lock
         g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
     return g.db
 
 
@@ -101,12 +162,12 @@ def close_db(_exc):
 
 
 def hash_password(password):
-    """DAY 4 FIX: Argon2id (memory-hard, salted, tunable)."""
+    """Argon2id (memory-hard, salted, tunable)."""
     return PH.hash(password)
 
 
 def verify_password(stored_hash, raw_password):
-    """Verify against Argon2id, or a legacy hash (werkzeug scrypt/pbkdf2, MD5) during migration."""
+    """Verify against Argon2id, or a legacy werkzeug scrypt/pbkdf2 hash during migration."""
     if not stored_hash:
         return False
     if stored_hash.startswith("$argon2"):
@@ -116,8 +177,7 @@ def verify_password(stored_hash, raw_password):
             return False
     if stored_hash.startswith(("scrypt:", "pbkdf2:")):
         return check_password_hash(stored_hash, raw_password)
-    legacy_md5 = hashlib.md5(raw_password.encode()).hexdigest()
-    return hmac.compare_digest(stored_hash, legacy_md5)
+    return False   # unknown / unsalted formats (e.g. v1.0 MD5) are never accepted
 
 
 def password_needs_rehash(stored_hash):
@@ -141,25 +201,42 @@ def password_policy_error(password, username=""):
     return None
 
 
+def otp_digest(otp):
+    """Keyed hash of a reset OTP: a stolen database alone cannot brute-force the 6 digits."""
+    return hmac.new(app.secret_key.encode(), otp.encode(), hashlib.sha256).hexdigest()
+
+
 def log_audit(user_id, event_type, details):
-    """Write security events to the immutable audit log table."""
+    """Record a security event in the append-only audit table and logs/security.log."""
+    ip = request.remote_addr or "127.0.0.1"
+    ts = datetime.now(timezone.utc).isoformat()
+    details = clean_for_log(details, 300)
+    entry = {
+        "ts": ts,
+        "event": event_type,
+        "outcome": "failure" if any(w in event_type for w in _FAILURE_WORDS) else "success",
+        "user_id": user_id,
+        "ip": ip,
+        "method": request.method,
+        "path": clean_for_log(request.path, 100),
+        "user_agent": clean_for_log(request.headers.get("User-Agent", "-"), 120),
+        "details": details,
+    }
+    security_log.info(json.dumps(entry, ensure_ascii=True))
     try:
         db = get_db()
-        ip = request.remote_addr or "127.0.0.1"
-        ts = datetime.now(timezone.utc).isoformat()
         db.execute(
             "INSERT INTO audit_logs (timestamp, user_id, event_type, details, ip_address) VALUES (?, ?, ?, ?, ?)",
             (ts, user_id, event_type, details, ip)
         )
         db.commit()
-    except Exception as e:
-        print("[AUDIT ERROR]", e)
+    except sqlite3.Error as e:
+        error_log.error("audit_logs insert failed: %s", type(e).__name__)
 
 
 def init_db():
     db = sqlite3.connect(DB_PATH)
-    # Ensure audit_logs table exists
-    db.execute("""
+    db.executescript("""
     CREATE TABLE IF NOT EXISTS audit_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         timestamp TEXT NOT NULL,
@@ -168,10 +245,13 @@ def init_db():
         details TEXT NOT NULL,
         ip_address TEXT NOT NULL
     );
-    """)
-    # DAY 4: server-side sessions (the cookie only carries a random session id)
-    # and failed-login records used for throttling / lockout.
-    db.executescript("""
+    -- audit trail is append-only (ASVS 16.4.2): rows can be added, never changed or removed
+    CREATE TRIGGER IF NOT EXISTS audit_logs_no_update BEFORE UPDATE ON audit_logs
+    BEGIN SELECT RAISE(ABORT, 'audit_logs is append-only'); END;
+    CREATE TRIGGER IF NOT EXISTS audit_logs_no_delete BEFORE DELETE ON audit_logs
+    BEGIN SELECT RAISE(ABORT, 'audit_logs is append-only'); END;
+
+    -- server-side sessions (the cookie only carries a random session id)
     CREATE TABLE IF NOT EXISTS sessions (
         sid_hash TEXT PRIMARY KEY,         -- SHA-256 of the session id in the cookie
         user_id INTEGER NOT NULL,
@@ -179,7 +259,9 @@ def init_db():
         last_seen REAL NOT NULL,
         mfa_ok INTEGER NOT NULL DEFAULT 0, -- 0 = password ok, TOTP still pending
         mfa_attempts INTEGER NOT NULL DEFAULT 0,
-        pending_totp TEXT                  -- secret shown during enrolment, not yet confirmed
+        pending_totp TEXT,                 -- secret shown during enrolment, not yet confirmed
+        ip_address TEXT,
+        user_agent TEXT
     );
     CREATE TABLE IF NOT EXISTS login_failures (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -187,9 +269,18 @@ def init_db():
         ip_address TEXT NOT NULL,
         ts REAL NOT NULL
     );
+    -- who changed a member's goals / health notes, when and from where (T07)
+    CREATE TABLE IF NOT EXISTS notes_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        member_id INTEGER NOT NULL,
+        changed_by INTEGER NOT NULL,
+        changed_at TEXT NOT NULL,
+        ip_address TEXT NOT NULL,
+        goals TEXT,
+        health_notes TEXT
+    );
     """)
 
-    # Check if users table exists
     cursor = db.cursor()
     cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='users'")
     users_exists = cursor.fetchone()
@@ -209,7 +300,6 @@ def init_db():
             goals TEXT,                    -- written by the member
             health_notes TEXT,             -- injuries / conditions the trainer must know
             workout_plan TEXT,             -- written by the trainer
-            reset_otp TEXT,
             reset_otp_hash TEXT,
             reset_otp_expires REAL,
             reset_otp_attempts INTEGER DEFAULT 0,
@@ -221,44 +311,56 @@ def init_db():
             member_id INTEGER NOT NULL,
             trainer_id INTEGER NOT NULL,
             slot_date TEXT NOT NULL,
-            slot_time TEXT NOT NULL
+            slot_time TEXT NOT NULL,
+            created_at TEXT,               -- non-repudiation of bookings (T08)
+            created_ip TEXT
         );
         """)
-        users = [
-            ("coach.vikas", "Trainer@123", "Vikas Shetty", "trainer", "9300000001", None, None, None, None, None, None),
-            ("coach.anjali", "Trainer@123", "Anjali Kadam", "trainer", "9300000002", None, None, None, None, None, None),
-            ("rahul", "Rahul@123", "Rahul Mhatre", "member", "9311111111", "Annual", "2027-03-31", 1,
-             "Lose 8 kg before my wedding in February", "Mild asthma - carries inhaler",
-             "Mon/Wed/Fri: 30 min cardio + circuit training\nTue/Thu: core and mobility"),
-            ("sneha", "Sneha@123", "Sneha Pawar", "member", "9322222222", "Quarterly", "2026-12-15", 2,
-             "Build strength for a half-marathon", "Old knee ligament injury (left)",
-             "Mon/Thu: lower body (no deep squats)\nTue/Sat: running drills"),
-            ("tejas", "Tejas@123", "Tejas Naik", "member", "9333333333", "Monthly", "2026-11-20", 1,
-             "Gain muscle", None, "Push / pull / legs split, 5 days a week"),
-        ]
-        db.executemany("INSERT INTO users (username,password,full_name,role,phone,plan,plan_expiry,trainer_id,"
-                       "goals,health_notes,workout_plan) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                       [(u[0], hash_password(u[1])) + u[2:] for u in users])
-        db.executemany("INSERT INTO bookings (member_id,trainer_id,slot_date,slot_time) VALUES (?,?,?,?)",
-                       [(3, 1, "2026-11-02", "07:00"), (4, 2, "2026-11-03", "18:00")])
+        # Demo accounts with published passwords (README) are only created on request,
+        # so a production install has no default accounts (ASVS 6.3.2).
+        if os.environ.get("IRONPEAK_DEMO_DATA") == "1":
+            users = [
+                ("coach.vikas", "Trainer@123", "Vikas Shetty", "trainer", "9300000001", None, None, None, None, None, None),
+                ("coach.anjali", "Trainer@123", "Anjali Kadam", "trainer", "9300000002", None, None, None, None, None, None),
+                ("rahul", "Rahul@123", "Rahul Mhatre", "member", "9311111111", "Annual", "2027-03-31", 1,
+                 "Lose 8 kg before my wedding in February", "Mild asthma - carries inhaler",
+                 "Mon/Wed/Fri: 30 min cardio + circuit training\nTue/Thu: core and mobility"),
+                ("sneha", "Sneha@123", "Sneha Pawar", "member", "9322222222", "Quarterly", "2026-12-15", 2,
+                 "Build strength for a half-marathon", "Old knee ligament injury (left)",
+                 "Mon/Thu: lower body (no deep squats)\nTue/Sat: running drills"),
+                ("tejas", "Tejas@123", "Tejas Naik", "member", "9333333333", "Monthly", "2026-11-20", 1,
+                 "Gain muscle", None, "Push / pull / legs split, 5 days a week"),
+            ]
+            db.executemany("INSERT INTO users (username,password,full_name,role,phone,plan,plan_expiry,trainer_id,"
+                           "goals,health_notes,workout_plan) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                           [(u[0], hash_password(u[1])) + u[2:] for u in users])
+            db.executemany("INSERT INTO bookings (member_id,trainer_id,slot_date,slot_time) VALUES (?,?,?,?)",
+                           [(3, 1, "2026-11-02", "07:00"), (4, 2, "2026-11-03", "18:00")])
         db.commit()
     else:
-        # Check and migrate columns if missing in existing table
-        cursor.execute("PRAGMA table_info(users)")
-        cols = [row[1] for row in cursor.fetchall()]
-        if "reset_otp_hash" not in cols:
-            db.execute("ALTER TABLE users ADD COLUMN reset_otp_hash TEXT")
-        if "reset_otp_expires" not in cols:
-            db.execute("ALTER TABLE users ADD COLUMN reset_otp_expires REAL")
-        if "reset_otp_attempts" not in cols:
-            db.execute("ALTER TABLE users ADD COLUMN reset_otp_attempts INTEGER DEFAULT 0")
-        if "totp_secret" not in cols:
-            db.execute("ALTER TABLE users ADD COLUMN totp_secret TEXT")
-        if "totp_last_step" not in cols:
-            db.execute("ALTER TABLE users ADD COLUMN totp_last_step INTEGER")
+        # Migrate an existing database in place
+        cols = [row[1] for row in db.execute("PRAGMA table_info(users)")]
+        for col, ddl in (("reset_otp_hash", "TEXT"), ("reset_otp_expires", "REAL"),
+                         ("reset_otp_attempts", "INTEGER DEFAULT 0"), ("totp_secret", "TEXT"),
+                         ("totp_last_step", "INTEGER")):
+            if col not in cols:
+                db.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")  # nosec B608 - constant names
+        if "reset_otp" in cols:
+            # v1.0 stored reset codes in plain text - drop the column entirely
+            db.execute("ALTER TABLE users DROP COLUMN reset_otp")
+        bcols = [row[1] for row in db.execute("PRAGMA table_info(bookings)")]
+        for col in ("created_at", "created_ip"):
+            if col not in bcols:
+                db.execute(f"ALTER TABLE bookings ADD COLUMN {col} TEXT")  # nosec B608 - constant names
+        scols = [row[1] for row in db.execute("PRAGMA table_info(sessions)")]
+        for col in ("ip_address", "user_agent"):
+            if col not in scols:
+                db.execute(f"ALTER TABLE sessions ADD COLUMN {col} TEXT")  # nosec B608 - constant names
         db.commit()
 
     db.close()
+    # Least privilege on the data file (T06): owner read/write only
+    os.chmod(DB_PATH, 0o600)
 
 
 # ---------------------------------------------------------------- server-side sessions
@@ -267,7 +369,7 @@ def _sid_hash(sid):
 
 
 def start_session(user_id, mfa_ok):
-    """DAY 4 FIX: brand-new session id at every login / privilege change (anti-fixation)."""
+    """Brand-new session id at every login / privilege change (anti-fixation)."""
     old_sid = session.get("sid")
     if old_sid:
         get_db().execute("DELETE FROM sessions WHERE sid_hash=?", (_sid_hash(old_sid),))
@@ -275,8 +377,10 @@ def start_session(user_id, mfa_ok):
     sid = secrets.token_urlsafe(32)
     now = time.time()
     get_db().execute(
-        "INSERT INTO sessions (sid_hash, user_id, created, last_seen, mfa_ok) VALUES (?, ?, ?, ?, ?)",
-        (_sid_hash(sid), user_id, now, now, 1 if mfa_ok else 0)
+        "INSERT INTO sessions (sid_hash, user_id, created, last_seen, mfa_ok, ip_address, user_agent) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (_sid_hash(sid), user_id, now, now, 1 if mfa_ok else 0, request.remote_addr,
+         clean_for_log(request.headers.get("User-Agent", "-"), 120))
     )
     get_db().commit()
     session["sid"] = sid
@@ -293,7 +397,7 @@ def end_session():
 
 @app.before_request
 def load_session():
-    """DAY 4 FIX: identity and role are looked up on the server for every request.
+    """Identity and role are looked up on the server for every request.
 
     The cookie carries only a random session id; nothing in it (role, user id, name)
     is trusted. Idle and absolute timeouts are enforced here.
@@ -315,7 +419,7 @@ def load_session():
         log_audit(row["user_id"], "SESSION_EXPIRED", "Session expired (idle or absolute timeout)")
         session.clear()
         return None
-    user = db.execute("SELECT id, full_name, role, totp_secret FROM users WHERE id=?",
+    user = db.execute("SELECT id, username, full_name, role, totp_secret FROM users WHERE id=?",
                       (row["user_id"],)).fetchone()
     if not user:
         end_session()
@@ -323,7 +427,8 @@ def load_session():
     db.execute("UPDATE sessions SET last_seen=? WHERE sid_hash=?", (now, row["sid_hash"]))
     db.commit()
     if row["mfa_ok"]:
-        g.user = {"id": user["id"], "name": user["full_name"], "role": user["role"]}
+        g.user = {"id": user["id"], "username": user["username"], "name": user["full_name"],
+                  "role": user["role"], "sid_hash": row["sid_hash"]}
     else:
         g.pending = {"session": row, "user": user}
     return None
@@ -345,14 +450,14 @@ def record_login_failure(username, ip, user_id, channel):
     get_db().execute("INSERT INTO login_failures (username, ip_address, ts) VALUES (?, ?, ?)",
                      (username.lower(), ip, time.time()))
     get_db().commit()
-    log_audit(user_id, f"{channel}LOGIN_FAILED", f"Failed login for username '{username}' from {ip}")
+    log_audit(user_id, f"{channel}LOGIN_FAILED", f"Failed login for username '{username}'")
 
 
 def authenticate(username, password, channel=""):
     """Shared web/API password check. Returns (user_row, error_message)."""
     ip = request.remote_addr or "127.0.0.1"
     if login_blocked(username, ip):
-        log_audit(None, f"{channel}LOGIN_THROTTLED", f"Login blocked by throttling for '{username}' from {ip}")
+        log_audit(None, f"{channel}LOGIN_THROTTLED", f"Login blocked by throttling for '{username}'")
         # Same message whether or not the account exists (no enumeration)
         return None, "Too many failed attempts. Please wait 15 minutes and try again."
 
@@ -365,7 +470,7 @@ def authenticate(username, password, channel=""):
         record_login_failure(username, ip, user["id"], channel)
         return None, "Invalid username or password"
 
-    # DAY 4 FIX: transparent re-hash of legacy MD5 / scrypt / pbkdf2 hashes to Argon2id
+    # Transparent re-hash of legacy scrypt / pbkdf2 hashes to Argon2id
     if password_needs_rehash(user["password"]):
         get_db().execute("UPDATE users SET password=? WHERE id=?", (hash_password(password), user["id"]))
         get_db().commit()
@@ -382,7 +487,7 @@ def verify_totp(user_id, secret, code, last_step):
     if not (code.isdigit() and len(code) == 6):
         return False
     totp = pyotp.TOTP(secret)
-    now = time.time()
+    now = time.time()   # server clock (NTP-synchronised host), never a client-supplied time
     for offset in (-1, 0, 1):
         step = int(now // 30) + offset
         if last_step is not None and step <= last_step:
@@ -414,7 +519,8 @@ app.jinja_env.globals["csrf_token"] = get_csrf_token
 def csrf_protect():
     """Enforce CSRF synchronizer token verification on state-changing form POST requests."""
     if request.method in ("POST", "PUT", "DELETE", "PATCH"):
-        # Exempt REST API from form CSRF token (API clients use token-based auth / JSON bodies)
+        # JSON API: cross-site pages cannot send application/json without a CORS preflight,
+        # which this app never grants, and the session cookie is SameSite=Lax.
         if request.path.startswith("/api/"):
             return None
         sent_token = request.form.get("csrf_token")
@@ -426,19 +532,53 @@ def csrf_protect():
 
 @app.after_request
 def apply_security_headers(response):
-    """Enforce defense-in-depth HTTP security headers."""
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; "
-        "style-src 'self' 'unsafe-inline'; "
-        "img-src 'self' data:; "
-        "font-src 'self';"
+    """Defense-in-depth HTTP security headers on every response."""
+    h = response.headers
+    h["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; "
+        "style-src 'self' 'unsafe-inline'; font-src 'self'"
     )
-    if g.get("user") or g.get("pending"):
-        response.headers["Cache-Control"] = "no-store"
+    h["X-Content-Type-Options"] = "nosniff"
+    h["X-Frame-Options"] = "DENY"
+    h["Referrer-Policy"] = "no-referrer"
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    h["Cross-Origin-Opener-Policy"] = "same-origin"
+    h["Cross-Origin-Resource-Policy"] = "same-origin"
+    # Every page carries personal / health data: never cache (ASVS 14.3.2)
+    h["Cache-Control"] = "no-store"
+    if COOKIE_SECURE:
+        h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
+
+
+# ---------------------------------------------------------------- error handling
+@app.errorhandler(HTTPException)
+def handle_http_error(e):
+    """Generic error pages - no stack traces, framework names or versions."""
+    if e.code == 413:
+        log_audit(g.user["id"] if g.get("user") else None, "REQUEST_TOO_LARGE",
+                  f"Rejected oversized request ({request.content_length} bytes)")
+        msg = "The request was too large."
+    elif e.code == 404:
+        msg = "Page not found."
+    elif e.code == 405:
+        msg = "This action is not allowed here."
+    else:
+        msg = "The request could not be processed."
+    if request.path.startswith("/api/"):
+        return jsonify({"error": msg}), e.code
+    return render_template("error.html", msg=msg), e.code
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_error(e):
+    """Last-resort handler (ASVS 16.5.4): log details server-side, show a generic message."""
+    error_log.exception("Unhandled error on %s %s", request.method, clean_for_log(request.path, 100))
+    log_audit(g.user["id"] if g.get("user") else None, "UNHANDLED_ERROR", type(e).__name__)
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "internal error"}), 500
+    return render_template("error.html", msg="An internal service error occurred. Please try again later."), 500
 
 
 # ---------------------------------------------------------------- helpers
@@ -453,6 +593,7 @@ def login_required(role=None):
             if not user:
                 if g.get("pending"):
                     return redirect(url_for("mfa"))
+                log_audit(None, "ACCESS_DENIED_UNAUTHENTICATED", f"No valid session for {request.path}")
                 if request.path.startswith("/api/"):
                     return jsonify({"error": "authentication required"}), 401
                 return redirect(url_for("login"))
@@ -463,6 +604,10 @@ def login_required(role=None):
         inner.__name__ = fn.__name__
         return inner
     return wrap
+
+
+def bad_request(msg):
+    return render_template("error.html", msg=msg), 400
 
 
 # ---------------------------------------------------------------- web pages
@@ -478,15 +623,10 @@ def index():
 def login():
     error = None
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
+        username = request.form.get("username", "").strip()[:64]
         password = request.form.get("password", "")
 
-        try:
-            user, error = authenticate(username, password)
-        except Exception:
-            # SECURITY FIX: Generic error message to prevent schema leakage (ASVS V7.4)
-            return render_template("error.html", msg="An internal service error occurred. Please try again later."), 500
-
+        user, error = authenticate(username, password)
         if user:
             needs_mfa = user["role"] in MFA_REQUIRED_ROLES
             start_session(user["id"], mfa_ok=not needs_mfa)
@@ -557,6 +697,12 @@ def register():
         password = f.get("password", "")
         phone = f.get("phone", "").strip()
 
+        if not full_name or len(full_name) > MAX_NAME:
+            return render_template("register.html", error=f"Full name is required (max {MAX_NAME} characters).")
+        if not USERNAME_RE.match(username):
+            return render_template("register.html", error="Username must be 3-32 letters, digits, dots, hyphens or underscores.")
+        if not PHONE_RE.match(phone):
+            return render_template("register.html", error="Please enter a valid 10-digit mobile number.")
         policy_error = password_policy_error(password, username)
         if policy_error:
             return render_template("register.html", error=policy_error)
@@ -578,7 +724,7 @@ def register():
 
 @app.route("/logout", methods=["POST"])
 def logout():
-    """DAY 4 FIX: POST + CSRF token, and the session is deleted on the server
+    """POST + CSRF token, and the session is deleted on the server
     so a copied cookie cannot be replayed after logout."""
     uid = g.user["id"] if g.user else (g.pending["user"]["id"] if g.pending else None)
     if uid:
@@ -586,14 +732,99 @@ def logout():
     end_session()
     resp = redirect(url_for("login"))
     resp.delete_cookie(app.config["SESSION_COOKIE_NAME"])
+    resp.headers["Clear-Site-Data"] = '"cache", "cookies", "storage"'   # ASVS 14.3.1
     return resp
+
+
+# ---------------------------------------------------------------- account: password change & sessions
+# Messages are looked up by code so nothing from the URL is ever shown to the user
+ACCOUNT_MESSAGES = {
+    "bad_current": ("error", "Current password is incorrect."),
+    "too_short": ("error", f"Password must be at least {PASSWORD_MIN_LENGTH} characters long."),
+    "too_long": ("error", f"Password must be at most {PASSWORD_MAX_LENGTH} characters long."),
+    "too_common": ("error", "This password is too common or easy to guess. Please choose another."),
+    "has_username": ("error", "Password must not contain your username."),
+    "changed": ("info", "Password changed. All other sessions were signed out."),
+    "revoked": ("info", "All other sessions were signed out."),
+}
+POLICY_CODES = {
+    "at least": "too_short", "at most": "too_long", "too common": "too_common", "username": "has_username",
+}
+
+
+@app.route("/account")
+@login_required()
+def account():
+    sessions = get_db().execute(
+        "SELECT sid_hash, created, last_seen, ip_address, user_agent FROM sessions "
+        "WHERE user_id=? AND mfa_ok=1 ORDER BY last_seen DESC", (g.user["id"],)
+    ).fetchall()
+    rows = [{
+        "current": s["sid_hash"] == g.user["sid_hash"],
+        "created": datetime.fromtimestamp(s["created"], timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "last_seen": datetime.fromtimestamp(s["last_seen"], timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "ip": s["ip_address"] or "-",
+        "agent": (s["user_agent"] or "-")[:60],
+    } for s in sessions]
+    kind, text = ACCOUNT_MESSAGES.get(request.args.get("m", ""), (None, None))
+    return render_template("account.html", user=current_user(), sessions=rows,
+                           error=text if kind == "error" else None, info=text if kind == "info" else None)
+
+
+def _check_current_password(current):
+    """Re-authentication for sensitive account changes; failures count towards lockout."""
+    ip = request.remote_addr or "127.0.0.1"
+    if login_blocked(g.user["username"], ip):
+        log_audit(g.user["id"], "REAUTH_THROTTLED", "Re-authentication blocked by throttling")
+        return False
+    stored = get_db().execute("SELECT password FROM users WHERE id=?", (g.user["id"],)).fetchone()[0]
+    if not verify_password(stored, current):
+        record_login_failure(g.user["username"], ip, g.user["id"], "REAUTH_")
+        return False
+    return True
+
+
+@app.route("/account/password", methods=["POST"])
+@login_required()
+def change_password():
+    """ASVS 6.2.2 / 6.2.3: users can change their password with current + new password."""
+    current = request.form.get("current_password", "")
+    new = request.form.get("new_password", "")
+    if not _check_current_password(current):
+        return redirect(url_for("account", m="bad_current"))
+    policy_error = password_policy_error(new, g.user["username"])
+    if policy_error:
+        code = next(c for k, c in POLICY_CODES.items() if k in policy_error)
+        return redirect(url_for("account", m=code))
+    db = get_db()
+    db.execute("UPDATE users SET password=? WHERE id=?", (hash_password(new), g.user["id"]))
+    # Credential changed: every other session of this user is terminated (ASVS 7.4.3)
+    db.execute("DELETE FROM sessions WHERE user_id=?", (g.user["id"],))
+    db.commit()
+    log_audit(g.user["id"], "PASSWORD_CHANGED", "Password changed; all sessions terminated")
+    start_session(g.user["id"], mfa_ok=True)
+    return redirect(url_for("account", m="changed"))
+
+
+@app.route("/account/sessions/revoke", methods=["POST"])
+@login_required()
+def revoke_sessions():
+    """ASVS 7.5.2: after re-authenticating, sign out every other active session."""
+    if not _check_current_password(request.form.get("current_password", "")):
+        return redirect(url_for("account", m="bad_current"))
+    db = get_db()
+    removed = db.execute("DELETE FROM sessions WHERE user_id=? AND sid_hash<>?",
+                         (g.user["id"], g.user["sid_hash"])).rowcount
+    db.commit()
+    log_audit(g.user["id"], "SESSIONS_REVOKED", f"User signed out {removed} other session(s)")
+    return redirect(url_for("account", m="revoked"))
 
 
 # ---------------------------------------------------------------- forgot password (OTP by SMS)
 @app.route("/forgot", methods=["GET", "POST"])
 def forgot():
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
+        username = request.form.get("username", "").strip()[:64]
         client_ip = request.remote_addr or "127.0.0.1"
         now = time.time()
 
@@ -607,24 +838,26 @@ def forgot():
         RATE_LIMIT_STORE[client_ip] = timestamps
 
         db = get_db()
-        user = db.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+        user = db.execute("SELECT id, phone, reset_otp_expires FROM users WHERE username=?", (username,)).fetchone()
 
-        # SECURITY FIX: Cryptographically secure 6-digit OTP (secrets.randbelow)
-        otp = str(secrets.randbelow(900000) + 100000)
-        otp_hash = hashlib.sha256(otp.encode()).hexdigest()
-        expires = now + 600  # Valid for 10 minutes
-
-        if user:
+        # One SMS per user per minute (SMS-cost DoS, T13); the response is identical either way
+        recently_sent = user and user["reset_otp_expires"] and \
+            user["reset_otp_expires"] - OTP_LIFETIME > now - OTP_RESEND_COOLDOWN
+        if user and not recently_sent:
+            # Cryptographically secure 6-digit OTP, stored only as a keyed hash
+            otp = str(secrets.randbelow(900000) + 100000)
             db.execute(
                 "UPDATE users SET reset_otp_hash=?, reset_otp_expires=?, reset_otp_attempts=0 WHERE id=?",
-                (otp_hash, expires, user["id"])
+                (otp_digest(otp), now + OTP_LIFETIME, user["id"])
             )
             db.commit()
-            # Mock secure outbound SMS dispatch
-            print(f"[SECURE SMS to {user['phone']}] Your IronPeak 6-digit verification code is: {otp} (Valid for 10 minutes)")
+            # Training stand-in for the SMS gateway: the code goes to the console, never to the logs
+            print(f"[MOCK SMS to ******{(user['phone'] or '')[-4:]}] Your IronPeak verification code is: {otp} (valid 10 minutes)")
             log_audit(user["id"], "OTP_DISPATCHED", f"Password reset OTP issued for user {username}")
+        elif user:
+            log_audit(user["id"], "OTP_RESEND_THROTTLED", "OTP requested again within the cooldown")
 
-        # SECURITY FIX: Generic user-facing confirmation prevents user enumeration (ASVS V2.2)
+        # Generic user-facing confirmation prevents user enumeration (ASVS 6.3.8)
         info_msg = "If the account exists in our system, a 6-digit OTP has been dispatched to your registered mobile."
         return render_template("forgot.html", error=None, info=info_msg, sent=True, username=username)
 
@@ -634,8 +867,8 @@ def forgot():
 @app.route("/reset", methods=["POST"])
 def reset():
     f = request.form
-    username = f.get("username", "").strip()
-    submitted_otp = f.get("otp", "").strip()
+    username = f.get("username", "").strip()[:64]
+    submitted_otp = f.get("otp", "").strip()[:12]
     new_password = f.get("new_password", "")
     now = time.time()
 
@@ -644,36 +877,34 @@ def reset():
         return render_template("forgot.html", error=policy_error, sent=True, username=username)
 
     db = get_db()
-    user = db.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+    user = db.execute("SELECT id, reset_otp_hash, reset_otp_expires, reset_otp_attempts FROM users WHERE username=?",
+                      (username,)).fetchone()
 
     if not user or not user["reset_otp_hash"]:
         return render_template("forgot.html", error="Invalid or expired reset session. Please request a new OTP.", sent=False)
 
-    # Check expiration
     if now > (user["reset_otp_expires"] or 0):
         db.execute("UPDATE users SET reset_otp_hash=NULL, reset_otp_expires=NULL WHERE id=?", (user["id"],))
         db.commit()
         log_audit(user["id"], "OTP_EXPIRED", "Expired OTP submission rejected")
         return render_template("forgot.html", error="Verification code has expired (10-minute limit). Please request a new OTP.", sent=False)
 
-    # Check attempt limit (max 3 failed attempts)
     attempts = user["reset_otp_attempts"] or 0
-    if attempts >= 3:
+    if attempts >= OTP_MAX_ATTEMPTS:
         db.execute("UPDATE users SET reset_otp_hash=NULL, reset_otp_expires=NULL, reset_otp_attempts=0 WHERE id=?", (user["id"],))
         db.commit()
         log_audit(user["id"], "OTP_BRUTE_FORCE_BLOCKED", "Exceeded maximum OTP attempt limit (3). Token revoked.")
         return render_template("forgot.html", error="Too many incorrect attempts. For security, your reset code was revoked.", sent=False)
 
-    # Validate OTP hash using constant-time comparison
-    submitted_hash = hashlib.sha256(submitted_otp.encode()).hexdigest()
-    if not hmac.compare_digest(submitted_hash, user["reset_otp_hash"]):
+    if not hmac.compare_digest(otp_digest(submitted_otp), user["reset_otp_hash"]):
         db.execute("UPDATE users SET reset_otp_attempts = reset_otp_attempts + 1 WHERE id=?", (user["id"],))
         db.commit()
-        remaining = 2 - attempts
+        remaining = OTP_MAX_ATTEMPTS - 1 - attempts
         log_audit(user["id"], "OTP_FAILED_ATTEMPT", f"Incorrect OTP entered. {remaining} attempt(s) remaining.")
         return render_template("forgot.html", error=f"Invalid verification code. {remaining} attempt(s) remaining before revocation.", sent=True, username=username)
 
-    # Success: update password with modern hash, invalidate OTP and every existing session
+    # Success: new password, OTP invalidated, every existing session revoked.
+    # MFA is not bypassed: a trainer still needs the TOTP code at the next login (ASVS 6.4.3).
     db.execute(
         "UPDATE users SET password=?, reset_otp_hash=NULL, reset_otp_expires=NULL, reset_otp_attempts=0 WHERE id=?",
         (hash_password(new_password), user["id"])
@@ -690,12 +921,14 @@ def reset():
 @login_required("member")
 def member_home():
     db = get_db()
+    # Least privilege: only the columns the page shows (never hashes, OTP or TOTP data)
     me = db.execute(
-        "SELECT u.*, t.full_name AS trainer FROM users u LEFT JOIN users t ON t.id=u.trainer_id WHERE u.id=?",
+        "SELECT u.full_name, u.plan, u.plan_expiry, u.goals, u.health_notes, u.workout_plan, "
+        "t.full_name AS trainer FROM users u LEFT JOIN users t ON t.id=u.trainer_id WHERE u.id=?",
         (g.user["id"],)
     ).fetchone()
     bookings = db.execute(
-        "SELECT * FROM bookings WHERE member_id=? ORDER BY slot_date",
+        "SELECT slot_date, slot_time FROM bookings WHERE member_id=? ORDER BY slot_date",
         (g.user["id"],)
     ).fetchall()
     return render_template("member.html", user=current_user(), me=me, bookings=bookings,
@@ -708,10 +941,18 @@ def update_goals():
     db = get_db()
     goals = request.form.get("goals", "").strip()
     health_notes = request.form.get("health_notes", "").strip()
+    if len(goals) > MAX_GOALS or len(health_notes) > MAX_HEALTH_NOTES:
+        log_audit(g.user["id"], "INPUT_VALIDATION_FAILED", "Goals / health notes over the length limit")
+        return bad_request(f"Goals are limited to {MAX_GOALS} and health notes to {MAX_HEALTH_NOTES} characters.")
 
     db.execute(
         "UPDATE users SET goals=?, health_notes=? WHERE id=?",
         (goals, health_notes, g.user["id"])
+    )
+    db.execute(
+        "INSERT INTO notes_history (member_id, changed_by, changed_at, ip_address, goals, health_notes) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (g.user["id"], g.user["id"], datetime.now(timezone.utc).isoformat(), request.remote_addr, goals, health_notes)
     )
     db.commit()
     log_audit(g.user["id"], "HEALTH_NOTES_UPDATED", "Member updated fitness goals and health notes")
@@ -723,15 +964,24 @@ def update_goals():
 def book():
     db = get_db()
     me = db.execute("SELECT trainer_id FROM users WHERE id=?", (g.user["id"],)).fetchone()
-    slot_date = request.form.get("slot_date")
-    slot_time = request.form.get("slot_time")
-
-    if not slot_date or not slot_time:
-        return redirect(url_for("member_home"))
+    slot_time = request.form.get("slot_time", "")
+    try:
+        slot_date = date.fromisoformat(request.form.get("slot_date", ""))
+    except ValueError:
+        slot_date = None
+    today = date.today()
+    if (slot_date is None or slot_time not in SLOT_TIMES
+            or not today <= slot_date <= today + timedelta(days=BOOKING_HORIZON_DAYS)):
+        log_audit(g.user["id"], "INPUT_VALIDATION_FAILED", "Invalid booking date or time")
+        return bad_request(f"Please choose a listed time and a date within the next {BOOKING_HORIZON_DAYS} days.")
+    if not me["trainer_id"]:
+        return bad_request("You have no assigned trainer yet.")
 
     db.execute(
-        "INSERT INTO bookings (member_id, trainer_id, slot_date, slot_time) VALUES (?, ?, ?, ?)",
-        (g.user["id"], me["trainer_id"], slot_date, slot_time)
+        "INSERT INTO bookings (member_id, trainer_id, slot_date, slot_time, created_at, created_ip) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (g.user["id"], me["trainer_id"], slot_date.isoformat(), slot_time,
+         datetime.now(timezone.utc).isoformat(), request.remote_addr)
     )
     db.commit()
     log_audit(g.user["id"], "SESSION_BOOKED", f"Session booked with trainer {me['trainer_id']} on {slot_date} at {slot_time}")
@@ -743,11 +993,12 @@ def book():
 def trainer_home():
     db = get_db()
     members = db.execute(
-        "SELECT * FROM users WHERE trainer_id=? ORDER BY full_name",
+        "SELECT id, full_name, plan, plan_expiry, phone, goals, health_notes, workout_plan "
+        "FROM users WHERE trainer_id=? ORDER BY full_name",
         (g.user["id"],)
     ).fetchall()
     bookings = db.execute(
-        "SELECT b.*, u.full_name, u.phone FROM bookings b JOIN users u ON u.id=b.member_id "
+        "SELECT b.slot_date, b.slot_time, u.full_name, u.phone FROM bookings b JOIN users u ON u.id=b.member_id "
         "WHERE b.trainer_id=? ORDER BY slot_date, slot_time",
         (g.user["id"],)
     ).fetchall()
@@ -758,21 +1009,23 @@ def trainer_home():
 @login_required("trainer")
 def save_plan():
     db = get_db()
-    member_id = request.form.get("member_id")
+    member_id = request.form.get("member_id", "")
     workout_plan = request.form.get("workout_plan", "")
+    if not member_id.isdigit() or len(workout_plan) > MAX_WORKOUT_PLAN:
+        log_audit(g.user["id"], "INPUT_VALIDATION_FAILED", "Invalid member id or workout plan too long")
+        return bad_request(f"Workout plans are limited to {MAX_WORKOUT_PLAN} characters.")
 
-    # SECURITY FIX: BOLA / IDOR Verification (ASVS V4.1 / ISO A.8.2)
-    # Ensure target member is assigned to this logged-in trainer
+    # BOLA / IDOR check: the target member must be assigned to this trainer
     assigned = db.execute(
-        "SELECT id FROM users WHERE id=? AND trainer_id=?",
-        (member_id, g.user["id"])
+        "SELECT id FROM users WHERE id=? AND trainer_id=? AND role='member'",
+        (int(member_id), g.user["id"])
     ).fetchone()
 
     if not assigned:
         log_audit(g.user["id"], "BOLA_ATTEMPT_BLOCKED", f"Trainer attempted to modify plan for unassigned member {member_id}")
         return render_template("error.html", msg="Access denied: You are not authorized to modify workout plans for this member."), 403
 
-    db.execute("UPDATE users SET workout_plan=? WHERE id=?", (workout_plan, member_id))
+    db.execute("UPDATE users SET workout_plan=? WHERE id=?", (workout_plan, int(member_id)))
     db.commit()
     log_audit(g.user["id"], "PLAN_UPDATED", f"Updated workout plan for assigned member {member_id}")
     return redirect(url_for("trainer_home"))
@@ -782,7 +1035,7 @@ def save_plan():
 @app.route("/api/v1/login", methods=["POST"])
 def api_login():
     data = request.get_json(silent=True) or {}
-    username = str(data.get("username", "")).strip()
+    username = str(data.get("username", "")).strip()[:64]
     password = str(data.get("password", ""))
 
     user, error = authenticate(username, password, channel="API_")
@@ -809,26 +1062,20 @@ def api_member(member_id):
     caller_role = g.user["role"]
 
     db = get_db()
-    m = db.execute("SELECT * FROM users WHERE id=?", (member_id,)).fetchone()
-    if not m:
-        return jsonify({"error": "not found"}), 404
+    m = db.execute(
+        "SELECT id, username, full_name, role, phone, plan, plan_expiry, trainer_id, goals, health_notes, "
+        "workout_plan FROM users WHERE id=?", (member_id,)
+    ).fetchone()
+    # Same 403 for "not yours" and "does not exist" so ids cannot be enumerated
+    if not m or (caller_role == "member" and caller_id != member_id) or \
+            (caller_role == "trainer" and m["trainer_id"] != caller_id):
+        log_audit(caller_id, "API_IDOR_BLOCKED", f"User {caller_id} ({caller_role}) denied access to member {member_id}")
+        return jsonify({"error": "Access denied"}), 403
 
-    # SECURITY FIX: Enforce Object-Level Authorization (BOLA/IDOR Defense)
-    # Member can only view themselves; trainer can only view assigned members
-    if caller_role == "member" and caller_id != member_id:
-        log_audit(caller_id, "API_IDOR_BLOCKED", f"Member {caller_id} attempted unauthorized access to member {member_id}")
-        return jsonify({"error": "Access denied: Unauthorized object access"}), 403
-
-    if caller_role == "trainer" and m["trainer_id"] != caller_id:
-        log_audit(caller_id, "API_IDOR_BLOCKED", f"Trainer {caller_id} attempted unauthorized access to unassigned member {member_id}")
-        return jsonify({"error": "Access denied: Member not assigned to this trainer"}), 403
-
-    # SECURITY FIX: Data Minimization DTO (ASVS V8.3 & DPDP Act 2023)
-    # Strictly exclude password hashes, reset tokens, and mask personal phone
+    # Data minimisation DTO (ASVS 14.2.6 & DPDP Act 2023): no secrets, masked phone
     phone = m["phone"] or ""
     masked_phone = ("*" * (len(phone) - 4) + phone[-4:]) if len(phone) >= 4 else phone
-
-    safe_payload = {
+    return jsonify({
         "id": m["id"],
         "username": m["username"],
         "full_name": m["full_name"],
@@ -840,10 +1087,14 @@ def api_member(member_id):
         "goals": m["goals"],
         "health_notes": m["health_notes"],
         "workout_plan": m["workout_plan"]
-    }
-    return jsonify(safe_payload)
+    })
 
 
 if __name__ == "__main__":
+    from werkzeug.serving import WSGIRequestHandler
+    # Do not advertise framework / Python versions in the Server header (ASVS 13.4.6)
+    WSGIRequestHandler.server_version = "IronPeak"
+    WSGIRequestHandler.sys_version = ""
     init_db()
-    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "5050")), debug=True)
+    # Debug mode is never enabled: the Werkzeug debugger allows code execution (ASVS 13.4.2)
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "5050")), debug=False)

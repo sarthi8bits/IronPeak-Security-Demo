@@ -196,6 +196,7 @@
       {% if user %}
         <span>{{ user.name }}</span>
         <span class="role-badge">{{ user.role }}</span>
+        <a class="logout-link" href="/account">Account</a>
         <form class="logout-form" method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="logout-link">Logout</button>
