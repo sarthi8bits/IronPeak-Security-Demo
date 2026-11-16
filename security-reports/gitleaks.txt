@@ -1,0 +1,18 @@
+# gitleaks v8.30.0 - 2026-11-16T17:38Z
+
+## Working tree (gitleaks dir)
+INF scanned ~614912 bytes (614.91 KB) in 90.9ms
+INF no leaks found
+
+## Full git history (gitleaks git), with reviewed .gitleaksignore
+INF 6 commits scanned.
+INF scanned ~247140 bytes (247.14 KB) in 101ms
+INF no leaks found
+
+## Historical findings reviewed and accepted (listed in .gitleaksignore)
+Before the review, `gitleaks git` reported 8 findings (rule generic-api-key) in commits 9973483 and d72f55b:
+- app.py (v1.0 and v2.0): the course-provided training SMS key `sms_live_IRONPEAK_<redacted>`
+- BREACH_SCENARIOS_AND_FIXES.md, HANDS_ON_LAB_GUIDE.md: the same key and an MD5 example hash quoted in the Day 2 write-up
+Action: key treated as compromised and rotated (no code references it; SMS_API_KEY has no default),
+docs redacted in the working tree, fingerprints recorded in .gitleaksignore. History not rewritten
+because the repository is already shared on GitHub. New secrets are still blocked by the pre-commit hook.

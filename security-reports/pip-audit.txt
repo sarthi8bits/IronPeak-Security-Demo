@@ -1,0 +1,7 @@
+# pip-audit report - pip-audit 2.10.1 - 2026-11-16T17:35Z
+
+## requirements.txt (runtime, pinned + hashed)
+No known vulnerabilities found
+
+## dev-requirements.txt (tooling, pinned + hashed)
+No known vulnerabilities found

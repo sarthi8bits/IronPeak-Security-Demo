@@ -1,0 +1,60 @@
+Target: /Users/s.d./main/Personal/college/G6_IronPeak_Gym_older_version
+
+[VULNERABLE] F01 SQL injection login bypass (' OR 1=1 --)
+                logged in without a password
+[VULNERABLE] F02 Secret key hardcoded in source code
+                app.secret_key = "..." in app.py
+[VULNERABLE] F03 Reset OTP brute force (wrong codes, then the right one)
+                4-digit code; correct code after 3 misses accepted
+[VULNERABLE] F04 Trainer edits another trainer's member plan (BOLA)
+                sneha's plan overwritten
+[VULNERABLE] F05 CSRF: POST /goals without a token
+                goals changed
+[VULNERABLE] F06 Member reads another member via API (IDOR + hash leak)
+                HTTP 200, fields incl. password
+[VULNERABLE] F07 SQL error and query shown to the user
+                raw query + DB error in page
+[VULNERABLE] F08 Stored XSS: member goals run as script on trainer page
+                script tag rendered raw
+[VULNERABLE] F09 Passwords stored as unsalted MD5
+                MD5 7b7f71bff789...
+[VULNERABLE] F10 Live SMS API key in source code
+                sms_live_... literal in app.py
+[VULNERABLE] F11 Password brute force: 10 wrong, then the right one
+                logged in - no lockout
+[VULNERABLE] F12 Register with 'password1234'
+                account created
+[VULNERABLE] F13 Copied session cookie still works after logout
+                HTTP 200 - still logged in
+[VULNERABLE] F14 Session still valid after 16 minutes idle
+                HTTP 200 - no timeout
+[VULNERABLE] F15 Member forges cookie {role: trainer} with the app's key
+                HTTP 200 - trainer dashboard
+[VULNERABLE] F16 Session cookie flags (production defaults)
+                httponly=yes, secure=NO, samesite=NO
+[VULNERABLE] F17 Trainer account protected by password only
+                dashboard without 2nd factor
+[VULNERABLE] F18 TOTP code can be replayed
+                no MFA at all
+[VULNERABLE] F19 Debug mode enabled (Werkzeug debugger)
+                app.run(debug=True)
+[VULNERABLE] F20 Security headers missing
+                missing: CSP frame-ancestors, CSP script-src, X-Frame-Options, nosniff, Permissions-Policy, Cache-Control no-store
+[VULNERABLE] F21 100 KB request body accepted
+                HTTP 302 (stored)
+[VULNERABLE] F22 No length limit on goals field (2 000 chars)
+                2000 chars stored
+[VULNERABLE] F23 Users cannot change their password (with current password)
+                no password-change feature
+[VULNERABLE] F24 Auth / access-denied events not logged (or secrets in logs)
+                no security log at all
+[VULNERABLE] F25 Log injection via username with a newline
+                no security log at all
+[VULNERABLE] F26 Database file readable by other OS users
+                mode 0o644
+[VULNERABLE] F27 SMS flooding: 3 reset requests in a row
+                3 SMS sent
+[VULNERABLE] F28 Bookings have no timestamp / source (repudiation)
+                only member/trainer/date/time
+
+0/28 findings fixed

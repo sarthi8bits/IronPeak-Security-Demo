@@ -1,0 +1,60 @@
+Target: /Users/s.d./main/Personal/college/IronPeak_Fitness
+
+[FIXED     ] F01 SQL injection login bypass (' OR 1=1 --)
+                treated as a literal username
+[FIXED     ] F02 Secret key hardcoded in source code
+                read from SECRET_KEY env var only
+[FIXED     ] F03 Reset OTP brute force (wrong codes, then the right one)
+                6-digit code; correct code after 3 misses rejected (revoked)
+[FIXED     ] F04 Trainer edits another trainer's member plan (BOLA)
+                HTTP 403, plan unchanged
+[FIXED     ] F05 CSRF: POST /goals without a token
+                HTTP 403, goals unchanged
+[FIXED     ] F06 Member reads another member via API (IDOR + hash leak)
+                HTTP 403
+[FIXED     ] F07 SQL error and query shown to the user
+                generic message only
+[FIXED     ] F08 Stored XSS: member goals run as script on trainer page
+                escaped as &lt;script&gt;
+[FIXED     ] F09 Passwords stored as unsalted MD5
+                argon2id
+[FIXED     ] F10 Live SMS API key in source code
+                no credential in source
+[FIXED     ] F11 Password brute force: 10 wrong, then the right one
+                locked for 15 minutes
+[FIXED     ] F12 Register with 'password1234'
+                rejected by blocklist
+[FIXED     ] F13 Copied session cookie still works after logout
+                HTTP 302 - session gone
+[FIXED     ] F14 Session still valid after 16 minutes idle
+                HTTP 302 - expired
+[FIXED     ] F15 Member forges cookie {role: trainer} with the app's key
+                HTTP 302 - role read from DB
+[FIXED     ] F16 Session cookie flags (production defaults)
+                httponly=yes, secure=yes, samesite=yes
+[FIXED     ] F17 Trainer account protected by password only
+                TOTP required (/mfa)
+[FIXED     ] F18 TOTP code can be replayed
+                second use rejected
+[FIXED     ] F19 Debug mode enabled (Werkzeug debugger)
+                debug=False
+[FIXED     ] F20 Security headers missing
+                all present
+[FIXED     ] F21 100 KB request body accepted
+                HTTP 413
+[FIXED     ] F22 No length limit on goals field (2 000 chars)
+                HTTP 400, rejected
+[FIXED     ] F23 Users cannot change their password (with current password)
+                wrong current rejected, right current changes it
+[FIXED     ] F24 Auth / access-denied events not logged (or secrets in logs)
+                logged: LOGIN_FAILED, LOGIN_SUCCESS, UNAUTHORIZED_ROLE_ACCESS; password in log: no
+[FIXED     ] F25 Log injection via username with a newline
+                newline neutralised, one JSON line per event
+[FIXED     ] F26 Database file readable by other OS users
+                mode 0o600
+[FIXED     ] F27 SMS flooding: 3 reset requests in a row
+                1 SMS sent
+[FIXED     ] F28 Bookings have no timestamp / source (repudiation)
+                created_at + created_ip recorded
+
+28/28 findings fixed
