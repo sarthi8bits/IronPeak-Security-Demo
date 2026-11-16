@@ -1,0 +1,6 @@
+# Direct runtime dependencies. Edit this file, then regenerate the lock file:
+#   pip-compile --generate-hashes --strip-extras -o requirements.txt requirements.in
+flask
+argon2-cffi
+pyotp
+qrcode

@@ -1,0 +1,19 @@
+# Install once:  python3 -m pip install -r dev-requirements.txt && pre-commit install
+# Run on demand: pre-commit run --all-files
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks            # blocks commits that contain secrets (keys, tokens, passwords)
+
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.9.4
+    hooks:
+      - id: bandit              # application code: every Bandit rule
+        name: bandit (app code)
+        args: ["-c", "pyproject.toml", "--severity-level", "low"]
+        exclude: ^(security_proofs|day4_proofs)\.py$
+      - id: bandit              # proof scripts log in with the documented demo accounts
+        name: bandit (proof scripts)
+        args: ["-c", "pyproject.toml", "--severity-level", "low", "--skip", "B105,B106,B107"]
+        files: ^(security_proofs|day4_proofs)\.py$

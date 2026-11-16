@@ -1,0 +1,7 @@
+# Development / security tooling (not installed in production).
+#   pip-compile --generate-hashes --strip-extras -o dev-requirements.txt dev-requirements.in
+-c requirements.txt
+bandit[toml]
+pip-audit
+pip-tools
+pre-commit
