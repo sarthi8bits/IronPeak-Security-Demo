@@ -12,8 +12,12 @@ repos:
       - id: bandit              # application code: every Bandit rule
         name: bandit (app code)
         args: ["-c", "pyproject.toml", "--severity-level", "low"]
-        exclude: ^(security_proofs|day4_proofs)\.py$
+        exclude: ^((security_proofs|day4_proofs)\.py|tests/.*)$
       - id: bandit              # proof scripts log in with the documented demo accounts
         name: bandit (proof scripts)
         args: ["-c", "pyproject.toml", "--severity-level", "low", "--skip", "B105,B106,B107"]
         files: ^(security_proofs|day4_proofs)\.py$
+      - id: bandit              # pytest suite: asserts are the point (B101); it starts the app
+        name: bandit (tests)    # under test with a fixed argv (B404/B603); demo passwords (B105-B107)
+        args: ["-c", "pyproject.toml", "--severity-level", "low", "--skip", "B101,B105,B106,B107,B404,B603"]
+        files: ^tests/.*\.py$

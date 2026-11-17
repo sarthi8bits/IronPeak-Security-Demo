@@ -1,3 +1,7 @@
 [tool.bandit]
 # Bandit configuration used by the pre-commit hook and CI.
 exclude_dirs = ["venv", ".venv", "kiranalink-orders-service"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]

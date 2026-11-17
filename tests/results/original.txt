@@ -1,0 +1,275 @@
+# APP_DIR=<git worktree add ../original 9973483>  (first commit, v1.0)
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- venv/bin/python
+rootdir: /Users/s.d./main/Personal/college/IronPeak_Fitness
+configfile: pyproject.toml
+testpaths: tests
+plugins: platformdirs-4.14.5, cov-7.1.0
+collecting ... collected 54 items
+
+tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/3] 
+[api-tests] app under test: <worktree of 9973483> -> http://127.0.0.1:<port>
+FAILED
+tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/3] FAILED
+tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/3] PASSED
+tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/3] PASSED
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/3] FAILED
+tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/4] FAILED
+tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/4] FAILED
+tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/4] FAILED
+tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/4] FAILED
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/4] FAILED
+tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/5] FAILED
+tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/5] FAILED
+tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/5] FAILED
+tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/5] PASSED
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/5] FAILED
+tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/1] FAILED
+tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/1] FAILED
+tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/1] FAILED
+tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/1] FAILED
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/1] FAILED
+tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/999] FAILED
+tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/999] FAILED
+tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/999] FAILED
+tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/999] FAILED
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/999] FAILED
+tests/test_access_matrix.py::test_access_matrix[anonymous-/member] PASSED
+tests/test_access_matrix.py::test_access_matrix[bad_token-/member] PASSED
+tests/test_access_matrix.py::test_access_matrix[member-/member] PASSED
+tests/test_access_matrix.py::test_access_matrix[trainer-/member] PASSED
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/member] FAILED
+tests/test_access_matrix.py::test_access_matrix[anonymous-/trainer] PASSED
+tests/test_access_matrix.py::test_access_matrix[bad_token-/trainer] PASSED
+tests/test_access_matrix.py::test_access_matrix[member-/trainer] PASSED
+tests/test_access_matrix.py::test_access_matrix[trainer-/trainer] PASSED
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/trainer] FAILED
+tests/test_api_security.py::test_api1_member_cannot_read_another_member FAILED
+tests/test_api_security.py::test_api1_trainer_cannot_read_unassigned_member FAILED
+tests/test_api_security.py::test_api1_unknown_id_looks_like_forbidden_id FAILED
+tests/test_api_security.py::test_api3_profile_returns_only_allowlisted_fields FAILED
+tests/test_api_security.py::test_api3_profile_never_exposes_credentials FAILED
+tests/test_api_security.py::test_api3_mass_assignment_cannot_change_role PASSED
+tests/test_api_security.py::test_api5_member_cannot_call_trainer_function PASSED
+tests/test_api_security.py::test_api5_forged_role_cookie_gets_no_trainer_function FAILED
+tests/test_api_security.py::test_api2_no_token_is_401_json FAILED
+tests/test_api_security.py::test_api2_bad_token_is_401 FAILED
+tests/test_api_security.py::test_api2_token_is_dead_after_logout FAILED
+tests/test_api_security.py::test_api2_login_errors_do_not_reveal_usernames PASSED
+tests/test_api_security.py::test_api2_trainer_api_login_requires_totp FAILED
+tests/test_api_security.py::test_api2_pending_mfa_session_cannot_use_api FAILED
+tests/test_api_security.py::test_api8_security_headers_on_api_responses FAILED
+tests/test_api_security.py::test_api8_api_errors_are_generic_json FAILED
+tests/test_api_security.py::test_api4_oversized_request_body_rejected FAILED
+tests/test_api_security.py::test_api4_login_is_rate_limited FAILED
+tests/test_api_security.py::test_api4_totp_guessing_is_rate_limited FAILED
+
+=================================== FAILURES ===================================
+E   AssertionError: anonymous GET /api/v1/members/3: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: anonymous GET /api/v1/members/3: expected 401, got 302
+E   AssertionError: bad_token GET /api/v1/members/3: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: bad_token GET /api/v1/members/3: expected 401, got 302
+E   AssertionError: trainer_pending_mfa GET /api/v1/members/3: expected 401, got 200
+    assert 200 == 401
+     +  where 200 = <Response [200]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /api/v1/members/3: expected 401, got 200
+E   AssertionError: anonymous GET /api/v1/members/4: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: anonymous GET /api/v1/members/4: expected 401, got 302
+E   AssertionError: bad_token GET /api/v1/members/4: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: bad_token GET /api/v1/members/4: expected 401, got 302
+E   AssertionError: member GET /api/v1/members/4: expected 403, got 200
+    assert 200 == 403
+     +  where 200 = <Response [200]>.status_code
+tests/test_access_matrix.py:35: AssertionError: member GET /api/v1/members/4: expected 403, got 200
+E   AssertionError: trainer GET /api/v1/members/4: expected 403, got 200
+    assert 200 == 403
+     +  where 200 = <Response [200]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer GET /api/v1/members/4: expected 403, got 200
+E   AssertionError: trainer_pending_mfa GET /api/v1/members/4: expected 401, got 200
+    assert 200 == 401
+     +  where 200 = <Response [200]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /api/v1/members/4: expected 401, got 200
+E   AssertionError: anonymous GET /api/v1/members/5: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: anonymous GET /api/v1/members/5: expected 401, got 302
+E   AssertionError: bad_token GET /api/v1/members/5: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: bad_token GET /api/v1/members/5: expected 401, got 302
+E   AssertionError: member GET /api/v1/members/5: expected 403, got 200
+    assert 200 == 403
+     +  where 200 = <Response [200]>.status_code
+tests/test_access_matrix.py:35: AssertionError: member GET /api/v1/members/5: expected 403, got 200
+E   AssertionError: trainer_pending_mfa GET /api/v1/members/5: expected 401, got 200
+    assert 200 == 401
+     +  where 200 = <Response [200]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /api/v1/members/5: expected 401, got 200
+E   AssertionError: anonymous GET /api/v1/members/1: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: anonymous GET /api/v1/members/1: expected 401, got 302
+E   AssertionError: bad_token GET /api/v1/members/1: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: bad_token GET /api/v1/members/1: expected 401, got 302
+E   AssertionError: member GET /api/v1/members/1: expected 403, got 200
+    assert 200 == 403
+     +  where 200 = <Response [200]>.status_code
+tests/test_access_matrix.py:35: AssertionError: member GET /api/v1/members/1: expected 403, got 200
+E   AssertionError: trainer GET /api/v1/members/1: expected 403, got 200
+    assert 200 == 403
+     +  where 200 = <Response [200]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer GET /api/v1/members/1: expected 403, got 200
+E   AssertionError: trainer_pending_mfa GET /api/v1/members/1: expected 401, got 200
+    assert 200 == 401
+     +  where 200 = <Response [200]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /api/v1/members/1: expected 401, got 200
+E   AssertionError: anonymous GET /api/v1/members/999: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: anonymous GET /api/v1/members/999: expected 401, got 302
+E   AssertionError: bad_token GET /api/v1/members/999: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: bad_token GET /api/v1/members/999: expected 401, got 302
+E   AssertionError: member GET /api/v1/members/999: expected 403, got 404
+    assert 404 == 403
+     +  where 404 = <Response [404]>.status_code
+tests/test_access_matrix.py:35: AssertionError: member GET /api/v1/members/999: expected 403, got 404
+E   AssertionError: trainer GET /api/v1/members/999: expected 403, got 404
+    assert 404 == 403
+     +  where 404 = <Response [404]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer GET /api/v1/members/999: expected 403, got 404
+E   AssertionError: trainer_pending_mfa GET /api/v1/members/999: expected 401, got 404
+    assert 404 == 401
+     +  where 404 = <Response [404]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /api/v1/members/999: expected 401, got 404
+E   AssertionError: trainer_pending_mfa GET /member: expected 302, got 403
+    assert 403 == 302
+     +  where 403 = <Response [403]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /member: expected 302, got 403
+E   AssertionError: trainer_pending_mfa GET /trainer: expected 302, got 200
+    assert 200 == 302
+     +  where 200 = <Response [200]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /trainer: expected 302, got 200
+E   assert 200 == 403
+     +  where 200 = <Response [200]>.status_code
+tests/test_api_security.py:25: assert 200 == 403
+E   assert 200 == 403
+     +  where 200 = <Response [200]>.status_code
+tests/test_api_security.py:32: assert 200 == 403
+E   AssertionError: assert (404, {'error': 'not found'}) == (200, {'full_...'id': 4, ...})
+      
+      At index 0 diff: 404 != 200
+      
+      Full diff: (-: missing in left side, +: extra in left side)
+        (
+      -     200,
+      ?     ^ ^...
+      
+      ...Full output truncated, use '-vv' to show
+tests/test_api_security.py:39: AssertionError: assert (404, {'error': 'not found'}) == (200, {'full_...'id': 4, ...})
+E   AssertionError: extra fields: {'password', 'reset_otp'}
+    assert {'full_name',... 'phone', ...} <= {'full_name',..., 'plan', ...}
+      
+      Extra items in the left set:
+      'password'
+      'reset_otp'
+tests/test_api_security.py:47: AssertionError: extra fields: {'password', 'reset_otp'}
+E   AssertionError: secret fields exposed: {'password', 'reset_otp'}
+    assert not ({'password', 'reset_otp', 'reset_otp_attempts', 'reset_otp_expires', 'reset_otp_hash', 'totp_last_step', ...} & {'full_name', 'goals', 'health_notes', 'id', 'password', 'phone', ...})
+     +  where {'full_name', 'goals', 'health_notes', 'id', 'password', 'phone', ...} = set({'full_name': 'Tejas Naik', 'goals': 'Gain muscle', 'health_notes': None, 'id': 5, ...})
+tests/test_api_security.py:55: AssertionError: secret fields exposed: {'password', 'reset_otp'}
+E   AssertionError: assert 200 != 200
+     +  where 200 = <Response [200]>.status_code
+     +    where <Response [200]> = get(('http://127.0.0.1:<port>' + '/trainer'), allow_redirects=False)
+     +      where get = <requests.sessions.Session object at 0x10a15aa40>.get
+tests/test_api_security.py:88: AssertionError: assert 200 != 200
+E   assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_api_security.py:96: assert 302 == 401
+E   assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_api_security.py:103: assert 302 == 401
+E   AssertionError: assert 200 == 401
+     +  where 200 = <Response [200]>.status_code
+     +    where <Response [200]> = get(('http://127.0.0.1:<port>' + '/api/v1/members/4'), allow_redirects=False)
+     +      where get = <requests.sessions.Session object at 0x10a0defc0>.get
+tests/test_api_security.py:115: AssertionError: assert 200 == 401
+E   assert 200 == 401
+     +  where 200 = <Response [200]>.status_code
+tests/test_api_security.py:128: assert 200 == 401
+E   assert 200 == 401
+     +  where 200 = <Response [200]>.status_code
+tests/test_api_security.py:135: assert 200 == 401
+E   AssertionError: assert None == 'nosniff'
+     +  where None = get('X-Content-Type-Options')
+     +    where get = {'Server': 'Werkzeug/3.1.9 Python/3.14.7', 'Date': 'Tue, 17 Nov 2026 11:40:05 GMT', 'Content-Type': 'application/json', 'Content-Length': '454', 'Vary': 'Cookie', 'Connection': 'close'}.get
+     +      where {'Server': 'Werkzeug/3.1.9 Python/3.14.7', 'Date': 'Tue, 17 Nov 2026 11:40:05 GMT', 'Content-Type': 'application/json', 'Content-Length': '454', 'Vary': 'Cookie', 'Connection': 'close'} = <Response [200]>.headers
+tests/test_api_security.py:142: AssertionError: assert None == 'nosniff'
+E   AssertionError: assert False
+     +  where False = <built-in method startswith of str object at 0x10a144d00>('application/json')
+     +    where <built-in method startswith of str object at 0x10a144d00> = 'text/html; charset=utf-8'.startswith
+tests/test_api_security.py:152: AssertionError: assert False
+E   assert 401 == 413
+     +  where 401 = <Response [401]>.status_code
+tests/test_api_security.py:160: assert 401 == 413
+E   AssertionError: got 200: account was not locked
+    assert 200 == 429
+     +  where 200 = <Response [200]>.status_code
+tests/test_api_security.py:168: AssertionError: got 200: account was not locked
+E   AssertionError: got 200: unlimited TOTP guesses are possible
+    assert 200 == 429
+     +  where 200 = <Response [200]>.status_code
+tests/test_api_security.py:180: AssertionError: got 200: unlimited TOTP guesses are possible
+=========================== short test summary info ============================
+FAILED tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/3]
+FAILED tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/3]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/3]
+FAILED tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/4]
+FAILED tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/4]
+FAILED tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/4]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/4]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/4]
+FAILED tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/5]
+FAILED tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/5]
+FAILED tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/5]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/5]
+FAILED tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/1]
+FAILED tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/1]
+FAILED tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/1]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/1]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/1]
+FAILED tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/999]
+FAILED tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/999]
+FAILED tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/999]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/999]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/999]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/member]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/trainer]
+FAILED tests/test_api_security.py::test_api1_member_cannot_read_another_member
+FAILED tests/test_api_security.py::test_api1_trainer_cannot_read_unassigned_member
+FAILED tests/test_api_security.py::test_api1_unknown_id_looks_like_forbidden_id
+FAILED tests/test_api_security.py::test_api3_profile_returns_only_allowlisted_fields
+FAILED tests/test_api_security.py::test_api3_profile_never_exposes_credentials
+FAILED tests/test_api_security.py::test_api5_forged_role_cookie_gets_no_trainer_function
+FAILED tests/test_api_security.py::test_api2_no_token_is_401_json - assert 30...
+FAILED tests/test_api_security.py::test_api2_bad_token_is_401 - assert 302 ==...
+FAILED tests/test_api_security.py::test_api2_token_is_dead_after_logout - Ass...
+FAILED tests/test_api_security.py::test_api2_trainer_api_login_requires_totp
+FAILED tests/test_api_security.py::test_api2_pending_mfa_session_cannot_use_api
+FAILED tests/test_api_security.py::test_api8_security_headers_on_api_responses
+FAILED tests/test_api_security.py::test_api8_api_errors_are_generic_json - As...
+FAILED tests/test_api_security.py::test_api4_oversized_request_body_rejected
+FAILED tests/test_api_security.py::test_api4_login_is_rate_limited - Assertio...
+FAILED tests/test_api_security.py::test_api4_totp_guessing_is_rate_limited - ...
+======================== 40 failed, 14 passed in 0.60s =========================

@@ -1,0 +1,105 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- venv/bin/python
+rootdir: /Users/s.d./main/Personal/college/IronPeak_Fitness
+configfile: pyproject.toml
+testpaths: tests
+plugins: platformdirs-4.14.5, cov-7.1.0
+collecting ... collected 54 items
+
+tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/3] PASSED [  1%]
+tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/3] PASSED [  3%]
+tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/3] PASSED [  5%]
+tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/3] PASSED [  7%]
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/3] FAILED [  9%]
+tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/4] PASSED [ 11%]
+tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/4] PASSED [ 12%]
+tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/4] PASSED [ 14%]
+tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/4] PASSED [ 16%]
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/4] FAILED [ 18%]
+tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/5] PASSED [ 20%]
+tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/5] PASSED [ 22%]
+tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/5] PASSED [ 24%]
+tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/5] PASSED [ 25%]
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/5] FAILED [ 27%]
+tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/1] PASSED [ 29%]
+tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/1] PASSED [ 31%]
+tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/1] PASSED [ 33%]
+tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/1] PASSED [ 35%]
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/1] FAILED [ 37%]
+tests/test_access_matrix.py::test_access_matrix[anonymous-/api/v1/members/999] PASSED [ 38%]
+tests/test_access_matrix.py::test_access_matrix[bad_token-/api/v1/members/999] PASSED [ 40%]
+tests/test_access_matrix.py::test_access_matrix[member-/api/v1/members/999] PASSED [ 42%]
+tests/test_access_matrix.py::test_access_matrix[trainer-/api/v1/members/999] PASSED [ 44%]
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/999] FAILED [ 46%]
+tests/test_access_matrix.py::test_access_matrix[anonymous-/member] PASSED [ 48%]
+tests/test_access_matrix.py::test_access_matrix[bad_token-/member] PASSED [ 50%]
+tests/test_access_matrix.py::test_access_matrix[member-/member] PASSED   [ 51%]
+tests/test_access_matrix.py::test_access_matrix[trainer-/member] PASSED  [ 53%]
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/member] PASSED [ 55%]
+tests/test_access_matrix.py::test_access_matrix[anonymous-/trainer] PASSED [ 57%]
+tests/test_access_matrix.py::test_access_matrix[bad_token-/trainer] PASSED [ 59%]
+tests/test_access_matrix.py::test_access_matrix[member-/trainer] PASSED  [ 61%]
+tests/test_access_matrix.py::test_access_matrix[trainer-/trainer] PASSED [ 62%]
+tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/trainer] PASSED [ 64%]
+tests/test_api_security.py::test_api1_member_cannot_read_another_member PASSED [ 66%]
+tests/test_api_security.py::test_api1_trainer_cannot_read_unassigned_member PASSED [ 68%]
+tests/test_api_security.py::test_api1_unknown_id_looks_like_forbidden_id PASSED [ 70%]
+tests/test_api_security.py::test_api3_profile_returns_only_allowlisted_fields PASSED [ 72%]
+tests/test_api_security.py::test_api3_profile_never_exposes_credentials PASSED [ 74%]
+tests/test_api_security.py::test_api3_mass_assignment_cannot_change_role PASSED [ 75%]
+tests/test_api_security.py::test_api5_member_cannot_call_trainer_function PASSED [ 77%]
+tests/test_api_security.py::test_api5_forged_role_cookie_gets_no_trainer_function PASSED [ 79%]
+tests/test_api_security.py::test_api2_no_token_is_401_json PASSED        [ 81%]
+tests/test_api_security.py::test_api2_bad_token_is_401 PASSED            [ 83%]
+tests/test_api_security.py::test_api2_token_is_dead_after_logout PASSED  [ 85%]
+tests/test_api_security.py::test_api2_login_errors_do_not_reveal_usernames PASSED [ 87%]
+tests/test_api_security.py::test_api2_trainer_api_login_requires_totp PASSED [ 88%]
+tests/test_api_security.py::test_api2_pending_mfa_session_cannot_use_api FAILED [ 90%]
+tests/test_api_security.py::test_api8_security_headers_on_api_responses PASSED [ 92%]
+tests/test_api_security.py::test_api8_api_errors_are_generic_json PASSED [ 94%]
+tests/test_api_security.py::test_api4_oversized_request_body_rejected PASSED [ 96%]
+tests/test_api_security.py::test_api4_login_is_rate_limited FAILED       [ 98%]
+tests/test_api_security.py::test_api4_totp_guessing_is_rate_limited FAILED [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: trainer_pending_mfa GET /api/v1/members/3: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /api/v1/members/3: expected 401, got 302
+E   AssertionError: trainer_pending_mfa GET /api/v1/members/4: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /api/v1/members/4: expected 401, got 302
+E   AssertionError: trainer_pending_mfa GET /api/v1/members/5: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /api/v1/members/5: expected 401, got 302
+E   AssertionError: trainer_pending_mfa GET /api/v1/members/1: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /api/v1/members/1: expected 401, got 302
+E   AssertionError: trainer_pending_mfa GET /api/v1/members/999: expected 401, got 302
+    assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_access_matrix.py:35: AssertionError: trainer_pending_mfa GET /api/v1/members/999: expected 401, got 302
+E   assert 302 == 401
+     +  where 302 = <Response [302]>.status_code
+tests/test_api_security.py:135: assert 302 == 401
+E   AssertionError: got 401: account was not locked
+    assert 401 == 429
+     +  where 401 = <Response [401]>.status_code
+tests/test_api_security.py:168: AssertionError: got 401: account was not locked
+E   AssertionError: got 200: unlimited TOTP guesses are possible
+    assert 200 == 429
+     +  where 200 = <Response [200]>.status_code
+tests/test_api_security.py:180: AssertionError: got 200: unlimited TOTP guesses are possible
+=========================== short test summary info ============================
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/3]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/4]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/5]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/1]
+FAILED tests/test_access_matrix.py::test_access_matrix[trainer_pending_mfa-/api/v1/members/999]
+FAILED tests/test_api_security.py::test_api2_pending_mfa_session_cannot_use_api
+FAILED tests/test_api_security.py::test_api4_login_is_rate_limited - Assertio...
+FAILED tests/test_api_security.py::test_api4_totp_guessing_is_rate_limited - ...
+========================= 8 failed, 46 passed in 1.42s =========================

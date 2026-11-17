@@ -5,3 +5,5 @@ bandit[toml]
 pip-audit
 pip-tools
 pre-commit
+pytest
+requests
