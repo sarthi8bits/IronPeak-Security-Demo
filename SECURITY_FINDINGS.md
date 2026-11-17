@@ -70,6 +70,14 @@ Severity: **C** critical · **H** high · **M** medium · **L** low.
 | N14 | Logout did not clear browser-side data | **Break** (ASVS 14.3.1) | L | ✅ Break | `Clear-Site-Data` on logout | `app.py` `logout` |
 | N15 | Day 2 `ci.yml` (intentionally vulnerable) could run if pushed | Day 2 | M | ✅ Accepted | `.github/` kept local (git-ignored), so the vulnerable workflow never reaches GitHub Actions | `.gitignore` |
 
+## D. Found by the Day 6 API tests (pytest, `tests/`)
+
+| ID | Finding | Sev | Fixed | Fix | Test |
+|---|---|---|---|---|---|
+| N16 | Unlimited TOTP guessing: a correct password reset the failure counter, so password + 5 codes could be repeated forever | H | ✅ Day 6 | Counter cleared only after full authentication; TOTP failures count towards the lockout | `test_api4_totp_guessing_is_rate_limited` |
+| N17 | Half-authenticated (TOTP pending) session got an HTML 302 from the API instead of JSON 401 | M | ✅ Day 6 | `login_required` answers JSON 401 on `/api/` | `test_api2_pending_mfa_session_cannot_use_api` + 5 matrix cells |
+| N18 | API lockout answered 401 instead of 429 | L | ✅ Day 6 | `429` + `Retry-After` | `test_api4_login_is_rate_limited` |
+
 ## C. Accepted risks / out of scope (documented, not fixed)
 
 | Item | Why accepted | ASVS |

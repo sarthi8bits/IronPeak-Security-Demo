@@ -24,7 +24,8 @@ There are no other ways to sign in (no remember-me, no API keys, no SSO).
 |---|---|
 | Failed logins per username | 5 in 15 min → that username is blocked for 15 min (also for unknown usernames, so it reveals nothing) |
 | Failed logins per IP | 20 in 15 min → IP blocked (password spraying) |
-| Wrong TOTP codes | 5 → half-authenticated session destroyed |
+| Wrong TOTP codes | count towards the same 5-per-username budget; 5 in one session → session destroyed. The counter is cleared only after **full** authentication (password + TOTP) |
+| API answer when blocked | `429 Too Many Requests` + `Retry-After: 900` |
 | Reset OTP | 3 wrong codes → code revoked; 1 SMS per user per minute; 5 requests per IP per 15 min |
 | Request size | 64 KB body, 32 KB form fields, 50 form parts |
 

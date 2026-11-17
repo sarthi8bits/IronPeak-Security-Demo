@@ -420,6 +420,7 @@ Remove the authenticator entry from the phone.
 | NEW app: login form just reloads the login page | `COOKIE_SECURE=0` wasn't exported before starting the app |
 | "Too many failed attempts" while rehearsing | `sqlite3 gym.db "DELETE FROM login_failures;"` (NEW folder) |
 | MFA page shows no QR (already enrolled) | `sqlite3 gym.db "UPDATE users SET totp_secret=NULL, totp_last_step=NULL WHERE username='coach.vikas';"` |
+| "Too many failed attempts" after wrong TOTP codes | Wrong codes count towards the 5-attempt lockout (Day 6 fix): `sqlite3 gym.db "DELETE FROM login_failures;"` |
 | TOTP code always "Invalid" | Phone and laptop clocks must be on automatic time |
 | "Security verification failed: Invalid or missing CSRF token" | You edited the cookie and then submitted an old form. Reload the page first |
 | Cookie edit in DevTools doesn't stick | Make sure you edit the cookie under the right site (`localhost:5051` vs `127.0.0.1:5050`) and press Enter |

@@ -114,6 +114,11 @@ Break project (6–15 Nov). Everything below is on branch `break-hardening`. Com
 | **Git hygiene** | `gym.db` / `gym.db.bak` removed from Git; training SMS key redacted from docs and rotated | |
 | **ASVS 5.0** | V6, V7, V8, V13, V14, V16: 130 requirements, 87 pass, every L1 met | [ASVS_CHECKLIST.md](ASVS_CHECKLIST.md) |
 
+### Day 6: API security tests
+`pytest -v` starts the app on 127.0.0.1 and runs 54 API attack tests (role × endpoint matrix + 19 named tests,
+mapped to the OWASP API Security Top 10 2023). Original app: 40 failed, hardened: 54 passed.
+See [tests/README.md](tests/README.md).
+
 Developer setup for the hooks:
 ```bash
 python3 -m pip install -r dev-requirements.txt

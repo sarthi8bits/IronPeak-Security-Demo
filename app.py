@@ -446,11 +446,22 @@ def login_blocked(username, ip):
     return by_user >= MAX_FAILS_PER_USERNAME or by_ip >= MAX_FAILS_PER_IP
 
 
-def record_login_failure(username, ip, user_id, channel):
+def count_login_failure(username, ip):
     get_db().execute("INSERT INTO login_failures (username, ip_address, ts) VALUES (?, ?, ?)",
                      (username.lower(), ip, time.time()))
     get_db().commit()
+
+
+def record_login_failure(username, ip, user_id, channel):
+    count_login_failure(username, ip)
     log_audit(user_id, f"{channel}LOGIN_FAILED", f"Failed login for username '{username}'")
+
+
+def clear_login_failures(username):
+    """Only after FULL authentication (password + TOTP where required). Clearing after the
+    password step alone let an attacker who knows a trainer's password guess TOTP codes forever."""
+    get_db().execute("DELETE FROM login_failures WHERE username=?", (username.lower(),))
+    get_db().commit()
 
 
 def authenticate(username, password, channel=""):
@@ -475,8 +486,6 @@ def authenticate(username, password, channel=""):
         get_db().execute("UPDATE users SET password=? WHERE id=?", (hash_password(password), user["id"]))
         get_db().commit()
         log_audit(user["id"], "PASSWORD_REHASHED", "Password hash upgraded to Argon2id on login")
-    get_db().execute("DELETE FROM login_failures WHERE username=?", (username.lower(),))
-    get_db().commit()
     return user, None
 
 
@@ -592,6 +601,10 @@ def login_required(role=None):
             user = current_user()
             if not user:
                 if g.get("pending"):
+                    if request.path.startswith("/api/"):
+                        log_audit(g.pending["user"]["id"], "ACCESS_DENIED_MFA_PENDING",
+                                  f"Half-authenticated session (TOTP pending) used {request.path}")
+                        return jsonify({"error": "authentication required"}), 401
                     return redirect(url_for("mfa"))
                 log_audit(None, "ACCESS_DENIED_UNAUTHENTICATED", f"No valid session for {request.path}")
                 if request.path.startswith("/api/"):
@@ -633,6 +646,7 @@ def login():
             if needs_mfa:
                 log_audit(user["id"], "LOGIN_PASSWORD_OK", f"User '{username}' passed password step, TOTP pending")
                 return redirect(url_for("mfa"))
+            clear_login_failures(username)
             log_audit(user["id"], "LOGIN_SUCCESS", f"User '{username}' authenticated successfully")
             return redirect(url_for("index"))
     return render_template("login.html", error=error)
@@ -667,10 +681,12 @@ def mfa():
                 db.commit()
                 log_audit(user["id"], "MFA_ENROLLED", "TOTP authenticator enrolled")
             start_session(user["id"], mfa_ok=True)   # privilege change -> new session id
+            clear_login_failures(user["username"])
             log_audit(user["id"], "LOGIN_SUCCESS", "User authenticated with password + TOTP")
             return redirect(url_for("index"))
 
         attempts = srow["mfa_attempts"] + 1
+        count_login_failure(user["username"], request.remote_addr or "127.0.0.1")   # same lockout budget
         log_audit(user["id"], "MFA_FAILED", f"Invalid TOTP code (attempt {attempts}/{MFA_MAX_ATTEMPTS})")
         if attempts >= MFA_MAX_ATTEMPTS:
             end_session()
@@ -1038,6 +1054,13 @@ def api_login():
     username = str(data.get("username", "")).strip()[:64]
     password = str(data.get("password", ""))
 
+    ip = request.remote_addr or "127.0.0.1"
+    if login_blocked(username, ip):
+        log_audit(None, "API_LOGIN_THROTTLED", f"Login blocked by throttling for '{username}'")
+        resp = jsonify({"ok": False, "error": "Too many failed attempts. Try again later."})
+        resp.headers["Retry-After"] = str(LOGIN_WINDOW)
+        return resp, 429
+
     user, error = authenticate(username, password, channel="API_")
     if not user:
         return jsonify({"ok": False, "error": error}), 401
@@ -1051,6 +1074,7 @@ def api_login():
             return jsonify({"ok": False, "error": "invalid credentials"}), 401
 
     start_session(user["id"], mfa_ok=True)
+    clear_login_failures(username)
     log_audit(user["id"], "API_LOGIN_SUCCESS", f"API user '{username}' authenticated")
     return jsonify({"ok": True, "user_id": user["id"], "role": user["role"]})
 
