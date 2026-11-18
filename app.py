@@ -344,18 +344,18 @@ def init_db():
                          ("reset_otp_attempts", "INTEGER DEFAULT 0"), ("totp_secret", "TEXT"),
                          ("totp_last_step", "INTEGER")):
             if col not in cols:
-                db.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")  # nosec B608 - constant names
+                db.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
         if "reset_otp" in cols:
             # v1.0 stored reset codes in plain text - drop the column entirely
             db.execute("ALTER TABLE users DROP COLUMN reset_otp")
         bcols = [row[1] for row in db.execute("PRAGMA table_info(bookings)")]
         for col in ("created_at", "created_ip"):
             if col not in bcols:
-                db.execute(f"ALTER TABLE bookings ADD COLUMN {col} TEXT")  # nosec B608 - constant names
+                db.execute(f"ALTER TABLE bookings ADD COLUMN {col} TEXT")
         scols = [row[1] for row in db.execute("PRAGMA table_info(sessions)")]
         for col in ("ip_address", "user_agent"):
             if col not in scols:
-                db.execute(f"ALTER TABLE sessions ADD COLUMN {col} TEXT")  # nosec B608 - constant names
+                db.execute(f"ALTER TABLE sessions ADD COLUMN {col} TEXT")
         db.commit()
 
     db.close()

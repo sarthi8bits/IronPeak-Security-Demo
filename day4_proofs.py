@@ -100,7 +100,7 @@ def proof_failures_logged_and_generic():
 
 def proof_weak_password():
     mod, c, db = load_app()
-    c.post("/register", data={"full_name": "Weak", "username": "weakling", "password": "password1234",
+    c.post("/register", data={"full_name": "Weak", "username": "weakling", "password": "password1234",  # nosec B105 # test input: deliberately wrong/weak password, not a secret
                               "phone": "9000000000", "csrf_token": csrf(c, "/register")})
     created = sqlite3.connect(db).execute("SELECT COUNT(*) FROM users WHERE username='weakling'").fetchone()[0]
     record("3. Register with blocklisted password 'password1234'", bool(created),
@@ -179,7 +179,7 @@ def proof_cookie_flags():
         mod, c, _ = load_app()
     finally:
         os.environ["COOKIE_SECURE"] = "0"
-    r = c.post("/login", data={"username": "rahul", "password": "Rahul@123", "csrf_token": csrf(c)},
+    r = c.post("/login", data={"username": "rahul", "password": "Rahul@123", "csrf_token": csrf(c)},  # nosec B105 # test input: documented demo-account password (README), not a secret
                base_url="https://localhost")
     sc = "; ".join(r.headers.getlist("Set-Cookie")).lower()
     flags = {f: f in sc for f in ("httponly", "secure", "samesite")}

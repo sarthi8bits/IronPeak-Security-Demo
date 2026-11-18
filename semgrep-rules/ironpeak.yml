@@ -1,0 +1,57 @@
+# Custom Semgrep rules written from IronPeak's own bugs (Day 3 threats T15 and T09).
+#   semgrep --config semgrep-rules/ app.py        # scan
+#   semgrep --test semgrep-rules/                 # rule unit tests (ironpeak.py)
+rules:
+  - id: ironpeak-identity-read-from-session-cookie
+    languages: [python]
+    severity: ERROR
+    message: >-
+      '$KEY' is read from the Flask session. Flask's default session is a client-side signed
+      cookie, so anyone who knows or leaks SECRET_KEY can set $KEY to any value (Day 3 T15:
+      forged cookie {role: trainer}). Store only a random session id in the cookie and load
+      the user and role from the database on every request.
+    metadata:
+      cwe: "CWE-565: Reliance on Cookies without Validation and Integrity Checking"
+      owasp: "A01:2021 Broken Access Control / API5:2023 Broken Function Level Authorization"
+      source: "IronPeak Day 3 finding T15, fixed on Day 4 (load_session)"
+    patterns:
+      - pattern-either:
+          - pattern: flask.session[$KEY]
+          - pattern: flask.session.get($KEY, ...)
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: ^["'](role|user_id|username|name|is_admin|is_trainer)["']$
+      # writing the value at login is not the bug - trusting it later is
+      - pattern-not-inside: flask.session[$KEY] = $VALUE
+      - pattern-not-inside: |
+          if $KEY not in flask.session:
+              ...
+
+  - id: ironpeak-object-by-url-id-without-owner-check
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Route '$PATH' loads a record using the id from the URL ($ID) but never compares $ID or
+      the loaded record with the logged-in user. Any authenticated user can read other users'
+      records by changing the number (BOLA / IDOR - Day 3 T09: /api/v1/members/<id> leaked
+      health notes and password hashes). Check ownership before returning the object.
+    metadata:
+      cwe: "CWE-639: Authorization Bypass Through User-Controlled Key"
+      owasp: "API1:2023 Broken Object Level Authorization"
+      source: "IronPeak Day 3 finding T09, fixed on Day 2/Break (api_member)"
+    patterns:
+      - pattern-inside: |
+          @$APP.route($PATH, ...)
+          def $FUNC(..., $ID, ...):
+              ...
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: .*<(int:|string:)?\w+>
+      - pattern: $DB.execute($SQL, (..., $ID, ...))
+      # an ownership / authorisation decision that involves the id makes the route safe
+      - pattern-not-inside: |
+          def $FUNC(..., $ID, ...):
+              ...
+              if <... $ID ...>:
+                  ...
+              ...

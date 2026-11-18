@@ -119,6 +119,11 @@ Break project (6–15 Nov). Everything below is on branch `break-hardening`. Com
 mapped to the OWASP API Security Top 10 2023). Original app: 40 failed, hardened: 54 passed.
 See [tests/README.md](tests/README.md).
 
+### Day 7: SAST (Bandit + Semgrep)
+Original app: Bandit 5, Semgrep 4 (+11 from our custom rules). Hardened `app.py`: 0 / 0 / 0. Every finding in the
+test code is triaged with a written reason. Two custom Semgrep rules come from our own bugs (session-cookie trust, BOLA).
+See [SAST_TRIAGE.md](SAST_TRIAGE.md), raw JSON in `sast/`, rules in `semgrep-rules/`.
+
 Developer setup for the hooks:
 ```bash
 python3 -m pip install -r dev-requirements.txt

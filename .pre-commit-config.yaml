@@ -9,15 +9,12 @@ repos:
   - repo: https://github.com/PyCQA/bandit
     rev: 1.9.4
     hooks:
-      - id: bandit              # application code: every Bandit rule
-        name: bandit (app code)
-        args: ["-c", "pyproject.toml", "--severity-level", "low"]
-        exclude: ^((security_proofs|day4_proofs)\.py|tests/.*)$
-      - id: bandit              # proof scripts log in with the documented demo accounts
-        name: bandit (proof scripts)
-        args: ["-c", "pyproject.toml", "--severity-level", "low", "--skip", "B105,B106,B107"]
-        files: ^(security_proofs|day4_proofs)\.py$
-      - id: bandit              # pytest suite: asserts are the point (B101); it starts the app
-        name: bandit (tests)    # under test with a fixed argv (B404/B603); demo passwords (B105-B107)
-        args: ["-c", "pyproject.toml", "--severity-level", "low", "--skip", "B101,B105,B106,B107,B404,B603"]
-        files: ^tests/.*\.py$
+      - id: bandit              # every rule on every Python file; accepted findings carry an
+        args: ["-c", "pyproject.toml", "--severity-level", "low"]   # inline "# nosec Bxxx # reason"
+
+  - repo: https://github.com/semgrep/pre-commit
+    rev: v1.186.0
+    hooks:
+      - id: semgrep             # IronPeak's own rules (Day 7): fail the commit on a match
+        args: ["--config", "semgrep-rules/ironpeak.yml", "--error", "--metrics=off", "--quiet"]
+        exclude: ^semgrep-rules/

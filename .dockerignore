@@ -16,3 +16,4 @@ security-reports
 *.pptx
 *.drawio
 kiranalink-orders-service
+.venv-sast

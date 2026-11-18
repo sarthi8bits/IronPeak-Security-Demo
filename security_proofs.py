@@ -28,7 +28,7 @@ from flask import Flask
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 MARKDOWN = "--markdown" in sys.argv
 APP_DIR = os.path.abspath(args[0] if args else os.path.dirname(__file__))
-STRONG_PASSWORD = "Correct-Horse-Battery-77"
+STRONG_PASSWORD = "Correct-Horse-Battery-77"  # nosec B105 # test input: deliberately wrong/weak password, not a secret
 
 
 # ---------------------------------------------------------------- harness
@@ -97,7 +97,7 @@ def logged_in(response):
     return response.status_code == 302 and "/login" not in loc and "/mfa" not in loc
 
 
-def login_trainer(t, client, username="coach.vikas", password="Trainer@123"):
+def login_trainer(t, client, username="coach.vikas", password="Trainer@123"):  # nosec B107 # test input: documented demo-account password (README), not a secret
     """Password + (if required) TOTP, exactly like a real trainer."""
     r = login(client, username, password)
     if "/mfa" in r.headers.get("Location", ""):
@@ -245,7 +245,7 @@ def p_lockout():
 def p_weak_password():
     t = Target()
     c = t.client()
-    c.post("/register", data={"full_name": "Weak User", "username": "weakling", "password": "password1234",
+    c.post("/register", data={"full_name": "Weak User", "username": "weakling", "password": "password1234",  # nosec B105 # test input: deliberately wrong/weak password, not a secret
                               "phone": "9000000000", "csrf_token": csrf(c, "/register")})
     made = t.sql("SELECT COUNT(*) FROM users WHERE username='weakling'")[0][0]
     return bool(made), "account created" if made else "rejected by blocklist"
@@ -289,7 +289,7 @@ def p_cookie_flags():
     os.environ["COOKIE_SECURE"] = "0"
     c = t.client()
     c.get("/login", base_url="https://localhost")
-    r = c.post("/login", data={"username": "rahul", "password": "Rahul@123",
+    r = c.post("/login", data={"username": "rahul", "password": "Rahul@123",  # nosec B105 # test input: documented demo-account password (README), not a secret
                                "csrf_token": csrf(c, "/login")}, base_url="https://localhost")
     sc = "; ".join(r.headers.getlist("Set-Cookie")).lower()
     flags = {f: f in sc for f in ("httponly", "secure", "samesite")}
@@ -369,10 +369,10 @@ def p_change_password():
     if c.get("/account").status_code == 404:
         return True, "no password-change feature"
     before = t.sql("SELECT password FROM users WHERE username='rahul'")[0][0]
-    c.post("/account/password", data={"current_password": "not-my-password", "new_password": STRONG_PASSWORD,
+    c.post("/account/password", data={"current_password": "not-my-password", "new_password": STRONG_PASSWORD,  # nosec B105 # test input: deliberately wrong/weak password, not a secret
                                       "csrf_token": csrf(c, "/account")})
     unchanged = t.sql("SELECT password FROM users WHERE username='rahul'")[0][0] == before
-    c.post("/account/password", data={"current_password": "Rahul@123", "new_password": STRONG_PASSWORD,
+    c.post("/account/password", data={"current_password": "Rahul@123", "new_password": STRONG_PASSWORD,  # nosec B105 # test input: documented demo-account password (README), not a secret
                                       "csrf_token": csrf(c, "/account")})
     changed = login(t.client(), "rahul", STRONG_PASSWORD)
     ok = unchanged and logged_in(changed)

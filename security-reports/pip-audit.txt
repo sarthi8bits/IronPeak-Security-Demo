@@ -5,3 +5,20 @@ No known vulnerabilities found
 
 ## dev-requirements.txt (tooling, pinned + hashed)
 No known vulnerabilities found
+
+## sast-requirements.txt (Semgrep, separate venv) - 2026-11-18T06:31Z
+Name              Version ID              Fix Versions
+----------------- ------- --------------- ------------
+mcp               1.29.0  CVE-2026-59951  1.30.0,2.2.0
+mcp               1.29.0  CVE-2026-116685 1.30.0,2.2.0
+mcp               1.29.0  CVE-2026-116684 1.30.0,2.2.0
+mcp               1.29.0  CVE-2026-116686 1.30.0,2.2.0
+opentelemetry-api 1.37.0  CVE-2026-114603 1.45.1
+opentelemetry-api 1.37.0  CVE-2026-126360 1.45.2
+
+Accepted risk (Day 7): all 6 are in Semgrep's own dependencies, which Semgrep 1.186.0 pins exactly
+(`mcp==1.29.0`, `opentelemetry-api~=1.37.0`), so they cannot be upgraded independently. Semgrep is a
+developer-only CLI that runs in its own venv / pre-commit environment and never ships with the app.
+- mcp CVEs: MCP HTTP server/client transports. We never run `semgrep mcp`.
+- opentelemetry-api CVEs: ReDoS when parsing inbound trace headers. The CLI receives no inbound HTTP; we run --metrics=off.
+Re-check when Semgrep releases a version with updated pins.

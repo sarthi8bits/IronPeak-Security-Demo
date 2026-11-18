@@ -15,7 +15,7 @@ import re
 import shutil
 import signal
 import socket
-import subprocess
+import subprocess  # nosec B404 # starts the app under test: fixed argv, no shell, no user input
 import sys
 import tempfile
 import time
@@ -59,7 +59,7 @@ def base_url():
     log = open(os.path.join(work, "server.log"), "w")
     # The app's own entry point (python app.py), in its own process group so a
     # debug reloader child (original version) is stopped too.
-    proc = subprocess.Popen([sys.executable, "app.py"], cwd=work, env=env, stdout=log,
+    proc = subprocess.Popen([sys.executable, "app.py"], cwd=work, env=env, stdout=log,  # nosec B603 # starts the app under test: fixed argv, no shell, no user input
                             stderr=subprocess.STDOUT, start_new_session=True)
     url = f"http://127.0.0.1:{port}"
     for _ in range(80):

@@ -79,7 +79,7 @@ def test_api5_member_cannot_call_trainer_function(base_url, member, trainer):
 def test_api5_forged_role_cookie_gets_no_trainer_function(base_url):
     """Cookie re-signed with the key published in the original source ('ironpeak'), claiming role=trainer."""
     signer = Flask("forge")
-    signer.secret_key = "ironpeak"
+    signer.secret_key = "ironpeak"  # nosec B105 # attacker's guess of the v1.0 key, used to forge a cookie - test input
     forged = signer.session_interface.get_signing_serializer(signer).dumps(
         {"user_id": 1, "role": "trainer", "name": "Vikas Shetty"})
     s = requests.Session()
@@ -117,8 +117,8 @@ def test_api2_token_is_dead_after_logout(base_url):
 
 def test_api2_login_errors_do_not_reveal_usernames(base_url):
     """Wrong password for a real user and an unknown user give the same answer."""
-    _, real = api_login(base_url, "sneha", password="wrong-password")
-    _, ghost = api_login(base_url, "no.such.user", password="wrong-password")
+    _, real = api_login(base_url, "sneha", password="wrong-password")  # nosec B106 # test input: deliberately wrong/weak password, not a secret
+    _, ghost = api_login(base_url, "no.such.user", password="wrong-password")  # nosec B106 # test input: deliberately wrong/weak password, not a secret
     assert (real.status_code, real.json()) == (ghost.status_code, ghost.json()) and real.status_code == 401
 
 
@@ -156,7 +156,7 @@ def test_api8_api_errors_are_generic_json(base_url, member):
 # ======================================================== API4:2023 Unrestricted Resource Consumption
 def test_api4_oversized_request_body_rejected(base_url):
     """A 200 KB JSON login body is refused before it is processed."""
-    r = requests.post(base_url + "/api/v1/login", json={"username": "x" * 200_000, "password": "x"}, timeout=10)
+    r = requests.post(base_url + "/api/v1/login", json={"username": "x" * 200_000, "password": "x"}, timeout=10)  # nosec B105 # test input: deliberately wrong/weak password, not a secret
     assert r.status_code == 413
 
 

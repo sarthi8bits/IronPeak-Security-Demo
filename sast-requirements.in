@@ -1,0 +1,4 @@
+# Semgrep lives in its OWN virtualenv: semgrep 1.186.0 pins click~=8.4.2, Flask's lock uses click 8.5.1.
+#   python3 -m venv .venv-sast && .venv-sast/bin/python -m pip install --require-hashes -r sast-requirements.txt
+#   pip-compile --generate-hashes --strip-extras -o sast-requirements.txt sast-requirements.in
+semgrep==1.186.0
