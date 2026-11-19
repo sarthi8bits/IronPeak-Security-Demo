@@ -22,6 +22,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # FIX 6: Copy application code after dependencies (layer caching optimization)
 COPY --chown=appuser:appuser app.py common-passwords.txt ./
 COPY --chown=appuser:appuser templates/ templates/
+COPY --chown=appuser:appuser static/ static/
 
 # FIX 7: Switch to non-root user (CICD-SEC-4, CICD-SEC-6)
 USER appuser

@@ -90,6 +90,7 @@ You can also register new member accounts (passwords: 12+ characters, not on the
 IronPeak_Fitness/
 ├── app.py                     the application (Flask)
 ├── templates/                 HTML pages (Jinja2)
+├── static/app.css             all CSS (no inline styles, so the CSP needs no 'unsafe-inline')
 ├── common-passwords.txt       password blocklist (5,048 entries)
 ├── requirements.in / .txt     runtime dependencies (pinned, with hashes)
 ├── dev-requirements.in / .txt Bandit, pip-audit, pre-commit, pip-tools, pytest, requests
@@ -100,7 +101,8 @@ IronPeak_Fitness/
 ├── tests/                     Day 6 pytest API security suite (pytest -v)
 ├── scripts/
 │   ├── security_proofs.py     re-runs all 28 findings (python3 scripts/security_proofs.py)
-│   └── day4_proofs.py         Day 4 auth/session proofs
+│   ├── day4_proofs.py         Day 4 auth/session proofs
+│   └── dast_scan.py           Day 8 ZAP automation (baseline + logged-in active scans)
 ├── semgrep-rules/             Day 7 custom Semgrep rules + rule unit tests
 ├── days/                      deliverables per course day (reports, slides, evidence)
 │   ├── day01-threat-model/
@@ -109,7 +111,8 @@ IronPeak_Fitness/
 │   ├── day04-auth-sessions-mfa/
 │   ├── day05-break-project-hardening/
 │   ├── day06-api-security-tests/
-│   └── day07-sast/
+│   ├── day07-sast/
+│   └── day08-dast/
 ├── kiranalink-orders-service/ Day 2 exercise (separate nested repository)
 ├── .pre-commit-config.yaml    gitleaks + Bandit + Semgrep custom rules on every commit
 └── gym.db, logs/              created on first run (not in Git)
@@ -126,6 +129,7 @@ IronPeak_Fitness/
 | 5 | Break project: harden the app, ASVS 5.0 checklist | [days/day05-break-project-hardening](days/day05-break-project-hardening/) |
 | 6 | API security tests (pytest), OWASP API Top 10 | [days/day06-api-security-tests](days/day06-api-security-tests/) + [tests/](tests/) |
 | 7 | SAST: Bandit + Semgrep, triage, custom rules | [days/day07-sast](days/day07-sast/) + [semgrep-rules/](semgrep-rules/) |
+| 8 | DAST with OWASP ZAP (logged in), SAST vs DAST vs tests | [days/day08-dast](days/day08-dast/) |
 
 Each day folder has its own `README.md` with the task, the deliverables and how to reproduce the results.
 

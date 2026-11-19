@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="card" style="max-width: 400px; margin: 40px auto;">
+<div class="card card-xs">
   <h2>Sign in</h2>
   <p class="muted">Enter your IronPeak credentials to access your dashboard.</p>
   
@@ -20,13 +20,13 @@
     <label for="password"><strong>Password</strong></label>
     <input id="password" name="password" type="password" autocomplete="current-password" required>
 
-    <button type="submit" style="width: 100%; margin-top: 8px;">Sign In</button>
+    <button class="btn-block" type="submit">Sign In</button>
   </form>
 
-  <p class="muted" style="margin-top: 20px; text-align: center;">
-    <a href="/forgot" style="color: var(--primary); text-decoration: none;">Forgot password?</a> 
+  <p class="muted foot-links">
+    <a class="link" href="/forgot">Forgot password?</a> 
     &middot; 
-    New member? <a href="/register" style="color: var(--primary); text-decoration: none;">Join here</a>
+    New member? <a class="link" href="/register">Join here</a>
   </p>
 </div>
 {% endblock %}

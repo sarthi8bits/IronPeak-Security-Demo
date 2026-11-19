@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="card" style="max-width: 420px; margin: 40px auto;">
+<div class="card card-sm">
   {% if enrolling %}
     <h2>Set up two-factor authentication</h2>
     <p class="muted">Trainer accounts can read members' health notes, so they must use an authenticator app.
       Scan this QR code with Google Authenticator, Microsoft Authenticator or Authy, then enter the 6-digit code it shows.</p>
-    <div style="text-align: center; margin: 16px 0;">
-      <img src="{{ qr }}" alt="TOTP enrolment QR code" width="220" height="220" style="background: #fff; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    <div class="qr-wrap">
+      <img class="qr-img" src="{{ qr }}" alt="TOTP enrolment QR code" width="220" height="220">
     </div>
-    <p class="muted" style="font-size: 0.85rem;">Can't scan? Enter this key manually:<br>
-      <code style="word-break: break-all;">{{ secret }}</code></p>
+    <p class="muted small">Can't scan? Enter this key manually:<br>
+      <code class="break-all">{{ secret }}</code></p>
   {% else %}
     <h2>Two-factor verification</h2>
     <p class="muted">Enter the 6-digit code from your authenticator app.</p>
@@ -26,12 +26,12 @@
     <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
            autocomplete="one-time-code" placeholder="123456" required autofocus>
 
-    <button type="submit" style="width: 100%; margin-top: 8px;">{{ "Confirm and enable" if enrolling else "Verify" }}</button>
+    <button class="btn-block" type="submit">{{ "Confirm and enable" if enrolling else "Verify" }}</button>
   </form>
 
-  <form method="post" action="/logout" style="margin-top: 12px; text-align: center;">
+  <form class="foot-form" method="post" action="/logout">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" style="background: transparent; color: var(--text-muted); padding: 4px;">Cancel and sign out</button>
+    <button class="btn-ghost" type="submit">Cancel and sign out</button>
   </form>
 </div>
 {% endblock %}

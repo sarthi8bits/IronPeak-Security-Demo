@@ -1,0 +1,44 @@
+### V1 SQL Injection (High) - original POST /login
+$ curl -i -d "username=' OR 1=1 --&password=x" http://127.0.0.1:5150/login
+HTTP/1.1 302 FOUND
+Location: /
+$ (same cookie) GET /trainer
+Rahul Mhatre
+Vikas Shetty
+--- hardened:
+Invalid username or password
+
+### V2 Absence of Anti-CSRF Tokens (Medium) - original forms
+$ curl -s http://127.0.0.1:5150/forgot | grep "<form" -A3
+<form method="post" action="/forgot">
+<label>Username</label><input name="username" required>
+<button>Send OTP</button></form>
+$ cross-site POST /goals with only the victim cookie (no token):
+POST /goals -> 302
+CSRF-WAS-HERE
+--- hardened:
+POST /goals without token -> 403
+
+### V3/V4 CSP not set + Missing anti-clickjacking (Medium) - original
+$ curl -sI http://127.0.0.1:5150/login
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.14.7
+(no CSP / X-Frame-Options / nosniff headers)
+--- hardened:
+Server: IronPeak 
+Content-Security-Policy: default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+
+### V5 CSP: style-src unsafe-inline (Medium) - hardened
+style-src 'self' 'unsafe-inline'
+5
+
+### V6 User Controllable HTML Element Attribute (Informational) - hardened /forgot
+$ POST /forgot username="><script>alert(1)</script>
+name="username" value="&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt;">
+
+### V7 GET for POST (Informational) - hardened /forgot
+$ curl "http://127.0.0.1:5250/forgot?username=rahul"  (does it send an OTP?)
+HTTP 200
+SMS sent by the GET: 0

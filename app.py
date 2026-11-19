@@ -546,7 +546,7 @@ def apply_security_headers(response):
     h["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; "
         "form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; "
-        "style-src 'self' 'unsafe-inline'; font-src 'self'"
+        "style-src 'self'; font-src 'self'"
     )
     h["X-Content-Type-Options"] = "nosniff"
     h["X-Frame-Options"] = "DENY"

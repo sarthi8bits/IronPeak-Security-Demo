@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="card" style="max-width: 640px; margin: 30px auto;">
+<div class="card card-wide">
   <h2>My account</h2>
   <p class="muted">Signed in as <strong>{{ user.username }}</strong> ({{ user.role }}).
-    <a href="/" style="color: var(--primary); text-decoration: none;">Back to dashboard</a></p>
+    <a class="link" href="/">Back to dashboard</a></p>
 
   {% if error %}
     <div class="err-box">{{ error }}</div>
@@ -29,7 +29,7 @@
   </form>
 </div>
 
-<div class="card" style="max-width: 640px; margin: 0 auto 30px;">
+<div class="card card-wide-next">
   <h3>Active sessions</h3>
   <table>
     <thead><tr><th>Started</th><th>Last active</th><th>IP / browser</th><th></th></tr></thead>
@@ -45,7 +45,7 @@
     </tbody>
   </table>
 
-  <form method="post" action="/account/sessions/revoke" style="margin-top: 16px;">
+  <form class="mt-16" method="post" action="/account/sessions/revoke">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="revoke_password"><strong>Confirm with your password to sign out all other sessions</strong></label>
     <input id="revoke_password" name="current_password" type="password" autocomplete="current-password" required>

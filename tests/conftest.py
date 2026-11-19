@@ -51,7 +51,9 @@ def base_url():
     for name in ("app.py", "common-passwords.txt"):
         if os.path.exists(os.path.join(APP_DIR, name)):
             shutil.copy(os.path.join(APP_DIR, name), work)
-    shutil.copytree(os.path.join(APP_DIR, "templates"), os.path.join(work, "templates"))
+    for folder in ("templates", "static"):
+        if os.path.isdir(os.path.join(APP_DIR, folder)):
+            shutil.copytree(os.path.join(APP_DIR, folder), os.path.join(work, folder))
     port = _free_port()
     env = dict(os.environ, PORT=str(port), SECRET_KEY="apitest-" + "k" * 40, COOKIE_SECURE="0",
                IRONPEAK_DEMO_DATA="1", IRONPEAK_DB=os.path.join(work, "gym.db"),

@@ -31,7 +31,9 @@ def load_app():
     for name in ("app.py", "gym.db", "common-passwords.txt"):
         if os.path.exists(os.path.join(APP_DIR, name)):
             shutil.copy(os.path.join(APP_DIR, name), tmp)
-    shutil.copytree(os.path.join(APP_DIR, "templates"), os.path.join(tmp, "templates"))
+    for folder in ("templates", "static"):
+        if os.path.isdir(os.path.join(APP_DIR, folder)):
+            shutil.copytree(os.path.join(APP_DIR, folder), os.path.join(tmp, folder))
     os.environ["IRONPEAK_DB"] = os.path.join(tmp, "gym.db")
     os.environ["IRONPEAK_LOG_DIR"] = os.path.join(tmp, "logs")
     name = f"app_{id(tmp)}"

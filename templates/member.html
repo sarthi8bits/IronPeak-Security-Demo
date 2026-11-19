@@ -51,17 +51,17 @@
         <tr>
           <td>{{ b.slot_date }}</td>
           <td>{{ b.slot_time }}</td>
-          <td><span style="color: var(--primary); font-weight: 600;">Confirmed</span></td>
+          <td><span class="accent">Confirmed</span></td>
         </tr>
       {% else %}
         <tr>
-          <td colspan="3" class="muted" style="text-align: center; padding: 20px;">No upcoming personal training sessions booked.</td>
+          <td colspan="3" class="muted empty-md">No upcoming personal training sessions booked.</td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
 
-  <form method="post" action="/book" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);">
+  <form class="divider" method="post" action="/book">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <h4>Book a New Session with {{ me.trainer or 'Trainer' }}</h4>
     

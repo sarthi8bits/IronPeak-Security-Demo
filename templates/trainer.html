@@ -30,35 +30,35 @@
         </tr>
       {% else %}
         <tr>
-          <td colspan="4" class="muted" style="text-align: center; padding: 18px;">No training sessions scheduled.</td>
+          <td colspan="4" class="muted empty-sm">No training sessions scheduled.</td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 
-<h3 style="margin: 28px 0 16px;">Assigned Member Profiles ({{ members|length }})</h3>
+<h3 class="section-gap">Assigned Member Profiles ({{ members|length }})</h3>
 
 {% for m in members %}
   <div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+    <div class="row-between">
       <div>
-        <h3 style="margin-bottom: 4px;">{{ m.full_name }}</h3>
+        <h3 class="mb-4">{{ m.full_name }}</h3>
         <span class="muted">{{ m.plan }} Plan &middot; Valid till {{ m.plan_expiry }} &middot; Phone: {{ m.phone }}</span>
       </div>
     </div>
 
     <!-- SECURITY FIX: Output encoding enforced; |safe filter removed to prevent Stored XSS -->
-    <div style="background: #f8fafc; padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 14px;">
-      <p style="margin: 4px 0;"><strong>Fitness Goals:</strong> {{ m.goals or 'No goals specified' }}</p>
+    <div class="plan-box">
+      <p class="tight"><strong>Fitness Goals:</strong> {{ m.goals or 'No goals specified' }}</p>
       
       {% if m.health_notes %}
-        <p style="margin: 8px 0 4px; color: #991b1b;">
+        <p class="note-head-danger">
           <span class="health-badge">Confidential Medical Note</span>
           <strong>{{ m.health_notes }}</strong>
         </p>
       {% else %}
-        <p style="margin: 8px 0 4px;" class="muted"><strong>Medical Notes:</strong> None reported</p>
+        <p class="muted note-head"><strong>Medical Notes:</strong> None reported</p>
       {% endif %}
     </div>
 
@@ -74,7 +74,7 @@
     </form>
   </div>
 {% else %}
-  <div class="card muted" style="text-align: center; padding: 30px;">
+  <div class="card muted empty-lg">
     No members currently assigned to your roster.
   </div>
 {% endfor %}

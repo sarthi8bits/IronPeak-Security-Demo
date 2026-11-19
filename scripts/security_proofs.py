@@ -41,7 +41,9 @@ class Target:
             src = os.path.join(APP_DIR, name)
             if os.path.exists(src):
                 shutil.copy(src, self.dir)
-        shutil.copytree(os.path.join(APP_DIR, "templates"), os.path.join(self.dir, "templates"))
+        for folder in ("templates", "static"):
+            if os.path.isdir(os.path.join(APP_DIR, folder)):
+                shutil.copytree(os.path.join(APP_DIR, folder), os.path.join(self.dir, folder))
         self.db = os.path.join(self.dir, "gym.db")
         self.log_dir = os.path.join(self.dir, "logs")
         os.environ.update(SECRET_KEY="proof-" + "k" * 40, COOKIE_SECURE=cookie_secure,
