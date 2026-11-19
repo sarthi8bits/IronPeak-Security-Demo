@@ -21,3 +21,4 @@ logs/
 # OS / tool output
 .DS_Store
 selenium_screenshots/
+.*
