@@ -15,9 +15,9 @@ git worktree remove ../original
 
 | Run | Result | Output |
 |---|---|---|
-| Original app (first commit `9973483`) | **40 failed, 14 passed** | [results/original.txt](results/original.txt) |
-| Hardened app before the Day 6 fixes (tag `day6-before`) | **8 failed, 46 passed** | [results/hardened_before_fix.txt](results/hardened_before_fix.txt) |
-| Hardened app after the Day 6 fixes | **54 passed** | [results/hardened.txt](results/hardened.txt) |
+| Original app (first commit `9973483`) | **40 failed, 14 passed** | [original.txt](../days/day06-api-security-tests/results/original.txt) |
+| Hardened app before the Day 6 fixes (tag `day6-before`) | **8 failed, 46 passed** | [hardened_before_fix.txt](../days/day06-api-security-tests/results/hardened_before_fix.txt) |
+| Hardened app after the Day 6 fixes | **54 passed** | [hardened.txt](../days/day06-api-security-tests/results/hardened.txt) |
 
 ## 1. API endpoints
 

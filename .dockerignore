@@ -11,7 +11,8 @@ gym.db
 gym.db-*
 *.db.bak
 logs
-security-reports
+days
+scripts
 *.md
 *.pptx
 *.drawio

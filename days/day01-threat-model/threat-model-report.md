@@ -744,7 +744,7 @@ The IronPeak password reset mechanism generates a 4-digit OTP using Python's `ra
 All threat modeling requirements from Section 4 and Section 5 have been implemented into the codebase (`app.py`) and HTML templates (`templates/*.html`).
 
 For the complete, line-by-line breach analysis, proof-of-concept exploits, and automated test suite, see:  
-👉 **[BREACH_SCENARIOS_AND_FIXES.md](file:///Users/jeevan/Desktop/ironpeak-gym/BREACH_SCENARIOS_AND_FIXES.md)**
+👉 **[BREACH_SCENARIOS_AND_FIXES.md](../day03-code-review-fixes/BREACH_SCENARIOS_AND_FIXES.md)**
 
 ### Quick Reference of Implemented Remediations:
 1. **Templates Folder (`templates/`) Hardening:**

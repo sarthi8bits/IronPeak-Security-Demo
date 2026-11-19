@@ -5,9 +5,9 @@ Each proof loads a throw-away copy of an app folder (app.py, templates, gym.db) 
 with Flask's test client - no server, no network, and the real gym.db is never touched.
 It prints VULNERABLE (the old problem is still there) or FIXED for every finding.
 
-    python3 security_proofs.py                                   # current code
-    python3 security_proofs.py ../G6_IronPeak_Gym_older_version  # original v1.0 app
-    python3 security_proofs.py --markdown                        # table for SECURITY_FINDINGS.md
+    python3 scripts/security_proofs.py                                   # current code
+    python3 scripts/security_proofs.py ../G6_IronPeak_Gym_older_version  # original v1.0 app
+    python3 scripts/security_proofs.py --markdown                        # table for days/day05-.../SECURITY_FINDINGS.md
 """
 import contextlib
 import importlib.util
@@ -27,7 +27,7 @@ from flask import Flask
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 MARKDOWN = "--markdown" in sys.argv
-APP_DIR = os.path.abspath(args[0] if args else os.path.dirname(__file__))
+APP_DIR = os.path.abspath(args[0] if args else os.path.join(os.path.dirname(__file__), ".."))
 STRONG_PASSWORD = "Correct-Horse-Battery-77"  # nosec B105 # test input: deliberately wrong/weak password, not a secret
 
 

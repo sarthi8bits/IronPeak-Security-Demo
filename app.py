@@ -3,7 +3,7 @@ IronPeak Fitness - Member App (v4.0 Hardened)
 ---------------------------------------------
 TRAINING APPLICATION - ITM Secure Application Development course.
 Hardened against OWASP ASVS 5.0 (V6, V7, V8, V13, V14, V16) and the DPDP Act 2023.
-See SECURITY_FINDINGS.md and ASVS_CHECKLIST.md.
+See SECURITY.md and days/day05-break-project-hardening/ (findings table, ASVS checklist).
 
 Run:
     export SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"

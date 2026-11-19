@@ -2,8 +2,8 @@
 
 Chapters V6, V7, V8, V13, V14 and V16, every requirement, levels L1–L3.
 Requirement text is taken from the official ASVS 5.0 source (github.com/OWASP/ASVS, `5.0/en`), shortened to fit.
-Status reflects branch `break-hardening` (tag `break-after`). Proof IDs (F01–F28) refer to `security_proofs.py`
-and [SECURITY_FINDINGS.md](SECURITY_FINDINGS.md); policy references are to [SECURITY.md](SECURITY.md).
+Status reflects branch `break-hardening` (tag `break-after`). Proof IDs (F01–F28) refer to [`scripts/security_proofs.py`](../../scripts/security_proofs.py)
+and [SECURITY_FINDINGS.md](SECURITY_FINDINGS.md); policy references are to [SECURITY.md](../../SECURITY.md).
 
 **Target: ASVS Level 2.** Every L1 requirement in these chapters is ✅ Pass or ➖ N/A.
 Open L2 items: 6.2.12 (live breached-password check), 6.3.3 (MFA for members), 6.4.4 (lost-authenticator recovery),

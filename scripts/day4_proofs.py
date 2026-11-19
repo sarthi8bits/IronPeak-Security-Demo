@@ -5,8 +5,8 @@ Runs each attack against a throw-away copy of an app directory using Flask's
 test client (no server, real gym.db is never touched) and prints whether the
 attack still WORKS (vulnerable) or is BLOCKED.
 
-    python3 day4_proofs.py                 # current working tree (after)
-    python3 day4_proofs.py /path/to/old    # e.g. a `git worktree` of day4-before
+    python3 scripts/day4_proofs.py                 # current working tree (after)
+    python3 scripts/day4_proofs.py /path/to/old    # e.g. a `git worktree` of day4-before
 """
 import importlib.util
 import os
@@ -18,7 +18,7 @@ import tempfile
 import time
 from unittest import mock
 
-APP_DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(__file__))
+APP_DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), ".."))
 os.environ["SECRET_KEY"] = "proof-" + "k" * 40
 os.environ["COOKIE_SECURE"] = "0"
 

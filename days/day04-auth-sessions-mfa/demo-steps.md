@@ -78,8 +78,8 @@ RuntimeError: SECRET_KEY environment variable is missing or shorter than 32 char
 ## 2. Fastest proof: re-run all Day 3 attacks (1 minute)
 
 ```bash
-python3 day4_proofs.py ../IronPeak_before      # BEFORE -> "1/11 attacks blocked"
-python3 day4_proofs.py                         # AFTER  -> "11/11 attacks blocked"
+python3 scripts/day4_proofs.py ../IronPeak_before      # BEFORE -> "1/11 attacks blocked"
+python3 scripts/day4_proofs.py                         # AFTER  -> "11/11 attacks blocked"
 ```
 The script copies the app into a temp folder for each attack, so `gym.db` is never changed.
 Put the two outputs side by side on screen. This is the "Re-running the Day 3 proofs" slide.

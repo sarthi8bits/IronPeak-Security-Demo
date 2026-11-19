@@ -1,15 +1,15 @@
 # Day 7: SAST Triage (Bandit + Semgrep)
 
 Static analysis of the **original** app (first commit `9973483`, v1.0) and the **hardened** app (branch `day7-sast`).
-Raw JSON is kept in [`sast/`](sast/) for Day 9.
+Raw JSON is kept in [`results/`](results/) (`original/` and `hardened/`) for Day 9.
 
 | Tool | Version | Rules |
 |---|---|---|
 | Bandit | 1.9.4 | all built-in tests |
-| Semgrep | 1.186.0 | `p/python` + `p/flask` (151 community rules), plus our own [`semgrep-rules/ironpeak.yml`](semgrep-rules/ironpeak.yml) |
+| Semgrep | 1.186.0 | `p/python` + `p/flask` (151 community rules), plus our own [`semgrep-rules/ironpeak.yml`](../../semgrep-rules/ironpeak.yml) |
 
 **Scope.** Every Python file in each version: v1.0 has only `app.py`. Hardened has `app.py` plus the proof scripts and `tests/`.
-Semgrep's default ignore list silently skips `tests/`, so we added a [`.semgrepignore`](.semgrepignore) that scans them too.
+Semgrep's default ignore list silently skips `tests/`, so we added a [`.semgrepignore`](../../.semgrepignore) that scans them too.
 The p/python and p/flask rules do not analyse the Jinja `.html` templates (`paths.scanned` in the JSON lists only `.py` files).
 
 ```bash
@@ -18,9 +18,9 @@ python3 -m venv .venv-sast && .venv-sast/bin/python -m pip install --require-has
 export PATH="$PWD/.venv-sast/bin:$PATH"     # semgrep on PATH; bandit comes from dev-requirements.txt
 
 # hardened (this checkout)
-bandit -r . -f json -o sast/hardened/bandit.json                       # raw, no config
-bandit -c pyproject.toml -r . -f json -o sast/hardened/bandit_triaged.json
-semgrep scan --config p/python --config p/flask --json -o sast/hardened/semgrep.json .
+bandit -r . -f json -o days/day07-sast/results/hardened/bandit.json                    # raw, no config
+bandit -c pyproject.toml -r . -f json -o days/day07-sast/results/hardened/bandit_triaged.json
+semgrep scan --config p/python --config p/flask --json -o days/day07-sast/results/hardened/semgrep.json .
 semgrep scan --config semgrep-rules/ironpeak.yml app.py                # our rules
 # original
 git worktree add ../original 9973483 && cd ../original
@@ -32,9 +32,9 @@ semgrep scan --config p/python --config p/flask --json -o semgrep.json app.py
 
 | | Bandit | Semgrep p/python + p/flask | Semgrep custom rules | JSON |
 |---|---|---|---|---|
-| **Original (v1.0)** | **5** (2 high, 1 medium, 2 low) | **4** (1 error, 3 warning) | **11** | `sast/original/` |
-| **Hardened, raw scan** | **51** (all low; **0 in app.py**) | **0** | **0** | `sast/hardened/bandit.json`, `semgrep.json`, `semgrep_custom.json` |
-| **Hardened, after triage** | **0** (14 reasoned `nosec`, 37 test asserts skipped by config) | **0** | **0** | `sast/hardened/bandit_triaged.json` |
+| **Original (v1.0)** | **5** (2 high, 1 medium, 2 low) | **4** (1 error, 3 warning) | **11** | `results/original/` |
+| **Hardened, raw scan** | **51** (all low; **0 in app.py**) | **0** | **0** | `results/hardened/bandit.json`, `semgrep.json`, `semgrep_custom.json` |
+| **Hardened, after triage** | **0** (14 reasoned `nosec`, 37 test asserts skipped by config) | **0** | **0** | `results/hardened/bandit_triaged.json` |
 
 All 51 hardened Bandit findings are in the test and proof code. The application itself (`app.py`) is clean with both tools.
 
@@ -65,14 +65,14 @@ Duplicates: three issues were reported by both tools (O1/O2, O3–O5, O6/O7), so
 | # | Rule | Location | Verdict | Reason (also written next to the code) |
 |---|---|---|---|---|
 | H1 | **B101** assert_used ×37 | `tests/test_api_security.py` (35), `tests/conftest.py` (1), `tests/test_access_matrix.py` (1) | **FP** | In pytest, `assert` is the test mechanism, and tests never run with `python -O`. Skipped for `*/tests/*.py` only, in `pyproject.toml` `[tool.bandit.assert_used]` |
-| H2 | B105 | `security_proofs.py:31` `STRONG_PASSWORD = "Correct-Horse-Battery-77"` | **FP** | test input, not a credential of any real account |
-| H3 | B107 | `security_proofs.py:100` `password="Trainer@123"` default | **FP** | documented demo-account password (README) |
-| H4 | B105 | `security_proofs.py:248` `"password1234"` | **FP** | deliberately weak password the test expects to be **rejected** |
-| H5 | B105 | `security_proofs.py:292` `"Rahul@123"` | **FP** | demo account (README) |
-| H6 | B105 | `security_proofs.py:372` `"not-my-password"` | **FP** | deliberately wrong password |
-| H7 | B105 | `security_proofs.py:375` `"Rahul@123"` | **FP** | demo account |
-| H8 | B105 | `day4_proofs.py:103` `"password1234"` | **FP** | weak password the test expects to be rejected |
-| H9 | B105 | `day4_proofs.py:182` `"Rahul@123"` | **FP** | demo account |
+| H2 | B105 | `scripts/security_proofs.py:31` `STRONG_PASSWORD = "Correct-Horse-Battery-77"` | **FP** | test input, not a credential of any real account |
+| H3 | B107 | `scripts/security_proofs.py:100` `password="Trainer@123"` default | **FP** | documented demo-account password (README) |
+| H4 | B105 | `scripts/security_proofs.py:248` `"password1234"` | **FP** | deliberately weak password the test expects to be **rejected** |
+| H5 | B105 | `scripts/security_proofs.py:292` `"Rahul@123"` | **FP** | demo account (README) |
+| H6 | B105 | `scripts/security_proofs.py:372` `"not-my-password"` | **FP** | deliberately wrong password |
+| H7 | B105 | `scripts/security_proofs.py:375` `"Rahul@123"` | **FP** | demo account |
+| H8 | B105 | `scripts/day4_proofs.py:103` `"password1234"` | **FP** | weak password the test expects to be rejected |
+| H9 | B105 | `scripts/day4_proofs.py:182` `"Rahul@123"` | **FP** | demo account |
 | H10 | B105 | `tests/test_api_security.py:82` `secret_key = "ironpeak"` | **FP** | the *attacker's* guess of the v1.0 key, used to forge a cookie. Not our key |
 | H11 | B106 | `tests/test_api_security.py:120` `password="wrong-password"` | **FP** | deliberately wrong password |
 | H12 | B106 | `tests/test_api_security.py:121` | **FP** | same |
@@ -115,7 +115,7 @@ which is why we keep the proof scripts (runtime) and the pytest API tests next t
 
 ## 4. Custom Semgrep rules (from our own bugs)
 
-[`semgrep-rules/ironpeak.yml`](semgrep-rules/ironpeak.yml), with unit tests in [`semgrep-rules/ironpeak.py`](semgrep-rules/ironpeak.py) (`semgrep --test semgrep-rules/` → **2/2 passed**).
+[`semgrep-rules/ironpeak.yml`](../../semgrep-rules/ironpeak.yml), with unit tests in [`semgrep-rules/ironpeak.py`](../../semgrep-rules/ironpeak.py) (`semgrep --test semgrep-rules/` → **2/2 passed**).
 
 | Rule | From bug | Detects | Original | Hardened |
 |---|---|---|---|---|
@@ -137,7 +137,7 @@ Semgrep 1.186.0 pins its own dependencies exactly, and pip-audit reports **6 CVE
 They cannot be upgraded without breaking Semgrep's pins (we tried `mcp>=1.30.0`: resolution impossible).
 **Accepted risk:** Semgrep is a developer-only command-line tool, in its own venv / pre-commit environment. It is never deployed,
 never runs `semgrep mcp` and never receives inbound HTTP. Re-check on each Semgrep release.
-Details: [security-reports/pip-audit.txt](security-reports/pip-audit.txt). The app's own dependencies still have **0** known vulnerabilities.
+Details: [day05 reports/pip-audit.txt](../day05-break-project-hardening/reports/pip-audit.txt). The app's own dependencies still have **0** known vulnerabilities.
 
 ## 6. Pre-commit (from Day 5)
 

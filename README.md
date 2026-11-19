@@ -62,7 +62,7 @@ You can also register new member accounts (passwords: 12+ characters, not on the
 - 5 failed logins for a username (or 20 from one IP) within 15 minutes → login blocked for 15 minutes. Every failure is written to `audit_logs`.
 - Sessions live on the server (`sessions` table); the cookie holds only a random id. Idle timeout 15 min, absolute 8 h. Logout is a POST and deletes the session.
 - **Trainers must use TOTP MFA.** On first sign-in a trainer is shown a QR code: scan it with Google/Microsoft Authenticator or Authy and enter the 6-digit code. The JSON API takes it as `"totp": "123456"`.
-- Re-run the Day 4 proofs: `python3 day4_proofs.py`. For every finding, use `python3 security_proofs.py` (see below).
+- Re-run the Day 4 proofs: `python3 scripts/day4_proofs.py`. For every finding, use `python3 scripts/security_proofs.py` (see below).
 
 ## Forgot password
 1. Click **Forgot password?** on the sign-in page and enter a username.
@@ -84,23 +84,57 @@ You can also register new member accounts (passwords: 12+ characters, not on the
 | `POST /api/v1/login` | JSON login: `{"username": "...", "password": "...", "totp": "..."}` (totp for trainers) |
 | `GET /api/v1/members/<id>` | One member profile (JSON) |
 
-## Files
-- `app.py`: all application logic
-- `templates/`: HTML pages (Jinja2)
-- `common-passwords.txt`: password blocklist (5,048 entries)
-- `requirements.in` / `requirements.txt`: direct dependencies / pinned lock file with hashes
-- `dev-requirements.in` / `dev-requirements.txt`: security tooling (Bandit, pip-audit, pre-commit, pip-tools)
-- `.pre-commit-config.yaml`, `.gitleaksignore`, `pyproject.toml`: gitleaks + Bandit hooks
-- `security_proofs.py`, `day4_proofs.py`: attack proofs (before vs after)
-- `SECURITY.md`, `SECURITY_FINDINGS.md`, `ASVS_CHECKLIST.md`, `security-reports/`: security documentation and evidence
-- `gym.db` (not in Git), `logs/` (not in Git): created on first run
+## Repository structure
+
+```
+IronPeak_Fitness/
+├── app.py                     the application (Flask)
+├── templates/                 HTML pages (Jinja2)
+├── common-passwords.txt       password blocklist (5,048 entries)
+├── requirements.in / .txt     runtime dependencies (pinned, with hashes)
+├── dev-requirements.in / .txt Bandit, pip-audit, pre-commit, pip-tools, pytest, requests
+├── sast-requirements.in / .txt Semgrep (own venv: .venv-sast)
+├── Dockerfile                 Day 2 audit target (intentionally insecure)
+├── Dockerfile.fixed           hardened image definition
+├── SECURITY.md                security policy: auth, sessions, authorisation, data, logging
+├── tests/                     Day 6 pytest API security suite (pytest -v)
+├── scripts/
+│   ├── security_proofs.py     re-runs all 28 findings (python3 scripts/security_proofs.py)
+│   └── day4_proofs.py         Day 4 auth/session proofs
+├── semgrep-rules/             Day 7 custom Semgrep rules + rule unit tests
+├── days/                      deliverables per course day (reports, slides, evidence)
+│   ├── day01-threat-model/
+│   ├── day02-pipeline-audit/
+│   ├── day03-code-review-fixes/
+│   ├── day04-auth-sessions-mfa/
+│   ├── day05-break-project-hardening/
+│   ├── day06-api-security-tests/
+│   └── day07-sast/
+├── kiranalink-orders-service/ Day 2 exercise (separate nested repository)
+├── .pre-commit-config.yaml    gitleaks + Bandit + Semgrep custom rules on every commit
+└── gym.db, logs/              created on first run (not in Git)
+```
+
+## Course work by day
+
+| Day | Task | Deliverables |
+|---|---|---|
+| 1 | Threat model (STRIDE, DFD) | [days/day01-threat-model](days/day01-threat-model/) |
+| 2 | CI/CD pipeline audit | [days/day02-pipeline-audit](days/day02-pipeline-audit/) |
+| 3 | Code review, breach scenarios and fixes | [days/day03-code-review-fixes](days/day03-code-review-fixes/) |
+| 4 | Fix authentication & sessions, add TOTP MFA | [days/day04-auth-sessions-mfa](days/day04-auth-sessions-mfa/) |
+| 5 | Break project: harden the app, ASVS 5.0 checklist | [days/day05-break-project-hardening](days/day05-break-project-hardening/) |
+| 6 | API security tests (pytest), OWASP API Top 10 | [days/day06-api-security-tests](days/day06-api-security-tests/) + [tests/](tests/) |
+| 7 | SAST: Bandit + Semgrep, triage, custom rules | [days/day07-sast](days/day07-sast/) + [semgrep-rules/](semgrep-rules/) |
+
+Each day folder has its own `README.md` with the task, the deliverables and how to reproduce the results.
 
 ## Security changes
 Break project (6–15 Nov). Everything below is on branch `break-hardening`. Compare with `git diff break-before..break-after`.
 
 | Area | Change | Details |
 |---|---|---|
-| **Findings** | Every Day 2/3 and Day 4 finding fixed, plus 15 new ones | [SECURITY_FINDINGS.md](SECURITY_FINDINGS.md). `python3 security_proofs.py` → **28/28 fixed** (original v1.0: 0/28, before this project: 18/28) |
+| **Findings** | Every Day 2/3 and Day 4 finding fixed, plus 15 new ones | [SECURITY_FINDINGS.md](days/day05-break-project-hardening/SECURITY_FINDINGS.md). `python3 scripts/security_proofs.py` → **28/28 fixed** (original v1.0: 0/28, before this project: 18/28) |
 | **Debug off** | `app.run(debug=False)` always | Werkzeug debugger (remote code execution) can never be enabled |
 | **Security headers** | Strict CSP (`script-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`, `base-uri 'none'`), `X-Frame-Options`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, COOP/CORP, `Cache-Control: no-store`, HSTS behind HTTPS, `Clear-Site-Data` on logout | `Server` header no longer shows Werkzeug/Python versions |
 | **Request limits** | 64 KB body, 32 KB form fields, 50 form parts (→ 413 + log); length/format limits on every field; booking date/time allow-list | |
@@ -108,21 +142,21 @@ Break project (6–15 Nov). Everything below is on branch `break-hardening`. Com
 | **Removed unused code** | `SMS_API_KEY` default, plain-text `reset_otp` column, MD5 verification, broken Selenium draft, fake-hash requirement files | |
 | **Accounts** | Users can change their password (current password required) and see / end their other sessions on `/account` | |
 | **Reset OTP** | Stored as HMAC keyed with `SECRET_KEY`; one SMS per user per minute | |
-| **Dependencies** | `requirements.txt` pinned with hashes via pip-tools; dev tools in `dev-requirements.txt`; `pip-audit`: 0 known vulnerabilities | [security-reports/pip-audit.txt](security-reports/pip-audit.txt) |
+| **Dependencies** | `requirements.txt` pinned with hashes via pip-tools; dev tools in `dev-requirements.txt`; `pip-audit`: 0 known vulnerabilities | [pip-audit.txt](days/day05-break-project-hardening/reports/pip-audit.txt) |
 | **Logging** | Every authentication and access-denied event goes to `logs/security.log` (JSON lines, UTC) and the append-only `audit_logs` table; no secrets in logs; log-injection safe; unexpected errors to `logs/error.log` | [SECURITY.md §5](SECURITY.md) |
-| **Pre-commit hook** | gitleaks (secrets) + Bandit (Python SAST) on every commit | [security-reports/gitleaks.txt](security-reports/gitleaks.txt), [security-reports/bandit.txt](security-reports/bandit.txt) |
+| **Pre-commit hook** | gitleaks (secrets) + Bandit (Python SAST) on every commit | [gitleaks.txt](days/day05-break-project-hardening/reports/gitleaks.txt), [bandit.txt](days/day05-break-project-hardening/reports/bandit.txt) |
 | **Git hygiene** | `gym.db` / `gym.db.bak` removed from Git; training SMS key redacted from docs and rotated | |
-| **ASVS 5.0** | V6, V7, V8, V13, V14, V16: 130 requirements, 87 pass, every L1 met | [ASVS_CHECKLIST.md](ASVS_CHECKLIST.md) |
+| **ASVS 5.0** | V6, V7, V8, V13, V14, V16: 130 requirements, 87 pass, every L1 met | [ASVS_CHECKLIST.md](days/day05-break-project-hardening/ASVS_CHECKLIST.md) |
 
 ### Day 6: API security tests
 `pytest -v` starts the app on 127.0.0.1 and runs 54 API attack tests (role × endpoint matrix + 19 named tests,
 mapped to the OWASP API Security Top 10 2023). Original app: 40 failed, hardened: 54 passed.
-See [tests/README.md](tests/README.md).
+See [tests/README.md](tests/README.md); saved outputs in `days/day06-api-security-tests/results/`.
 
 ### Day 7: SAST (Bandit + Semgrep)
 Original app: Bandit 5, Semgrep 4 (+11 from our custom rules). Hardened `app.py`: 0 / 0 / 0. Every finding in the
 test code is triaged with a written reason. Two custom Semgrep rules come from our own bugs (session-cookie trust, BOLA).
-See [SAST_TRIAGE.md](SAST_TRIAGE.md), raw JSON in `sast/`, rules in `semgrep-rules/`.
+See [SAST_TRIAGE.md](days/day07-sast/SAST_TRIAGE.md), raw JSON in `days/day07-sast/results/`, rules in `semgrep-rules/`.
 
 Developer setup for the hooks:
 ```bash

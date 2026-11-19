@@ -1,19 +1,19 @@
 # IronPeak Fitness: Findings Table (with Fixed column)
 
 Every finding from the Day 2/3 review (STRIDE threats T01–T16), the Day 4 authentication and session work,
-and the new findings from the break project. Each one is re-tested by `security_proofs.py`, or backed by the evidence listed.
+and the new findings from the break project. Each one is re-tested by [`scripts/security_proofs.py`](../../scripts/security_proofs.py), or backed by the evidence listed.
 
 **Re-run the proofs:**
 ```bash
-python3 security_proofs.py                                    # current code   -> 28/28 fixed
-python3 security_proofs.py ../G6_IronPeak_Gym_older_version   # original v1.0 -> 0/28 fixed
+python3 scripts/security_proofs.py                            # current code   -> 28/28 fixed
+python3 scripts/security_proofs.py ../G6_IronPeak_Gym_older_version   # original v1.0 -> 0/28 fixed
 ```
 
 | Version | Git ref | Proof result | Saved output |
 |---|---|---|---|
-| Original app (v1.0) | `9973483` / `G6_IronPeak_Gym_older_version` | **0 / 28** fixed | [security-reports/proofs_v1.0_original.txt](security-reports/proofs_v1.0_original.txt) |
-| Before the break project (after Day 2 + Day 4) | tag `break-before` (`42e1e29`) | **18 / 28** fixed | [security-reports/proofs_break-before.txt](security-reports/proofs_break-before.txt) |
-| After the break project | branch `break-hardening`, tag `break-after` | **28 / 28** fixed | [security-reports/proofs_after.txt](security-reports/proofs_after.txt) |
+| Original app (v1.0) | `9973483` / `G6_IronPeak_Gym_older_version` | **0 / 28** fixed | [proofs_v1.0_original.txt](reports/proofs_v1.0_original.txt) |
+| Before the break project (after Day 2 + Day 4) | tag `break-before` (`42e1e29`) | **18 / 28** fixed | [proofs_break-before.txt](reports/proofs_break-before.txt) |
+| After the break project | branch `break-hardening`, tag `break-after` | **28 / 28** fixed | [proofs_after.txt](reports/proofs_after.txt) |
 
 Severity: **C** critical · **H** high · **M** medium · **L** low.
 
@@ -55,9 +55,9 @@ Severity: **C** critical · **H** high · **M** medium · **L** low.
 | ID | Finding | Origin | Sev | Fixed | Fix | Evidence |
 |---|---|---|---|---|---|---|
 | N01 | `gym.db` **and** `gym.db.bak` committed to Git (password hashes, TOTP seeds, health notes) | **Break** | H | ✅ Break | Removed from tracking, `.gitignore`d; DB is created on first run. History still holds them, so the trainers' TOTP must be re-enrolled. Demo passwords are public anyway | `git ls-files \| grep gym` → nothing |
-| N02 | Training SMS key + MD5 hash in Git history and docs | T10 | M | ✅ Break (accepted for history) | Docs redacted; key rotated; 8 historical fingerprints reviewed in `.gitleaksignore`; history not rewritten (shared repo) | [security-reports/gitleaks.txt](security-reports/gitleaks.txt) |
+| N02 | Training SMS key + MD5 hash in Git history and docs | T10 | M | ✅ Break (accepted for history) | Docs redacted; key rotated; 8 historical fingerprints reviewed in `.gitleaksignore`; history not rewritten (shared repo) | [reports/gitleaks.txt](reports/gitleaks.txt) |
 | N03 | No secret scanning / SAST before commit | **Break** | M | ✅ Break | pre-commit: gitleaks v8.30.0 + Bandit 1.9.4 | `.pre-commit-config.yaml`; a test commit with a fake `ghp_` token was blocked by both hooks |
-| N04 | Unpinned dependencies; fake placeholder hashes in `requirements.fixed.txt` / `dev-requirements.txt` | Day 2 | M | ✅ Break | `requirements.in` → `requirements.txt` with real hashes (pip-tools); dev tools split out; fake files removed | [security-reports/pip-audit.txt](security-reports/pip-audit.txt): **0 known vulnerabilities** |
+| N04 | Unpinned dependencies; fake placeholder hashes in `requirements.fixed.txt` / `dev-requirements.txt` | Day 2 | M | ✅ Break | `requirements.in` → `requirements.txt` with real hashes (pip-tools); dev tools split out; fake files removed | [reports/pip-audit.txt](reports/pip-audit.txt): **0 known vulnerabilities** |
 | N05 | `Server: Werkzeug/3.1.9 Python/3.14` version disclosure | **Break** | L | ✅ Break | `Server: IronPeak` | `curl -I http://127.0.0.1:5050/login` |
 | N06 | Unused / dead code | **Break** | L | ✅ Break | Removed `SMS_API_KEY` default, plain-text `reset_otp` column (dropped on migration), MD5 verification path, broken `day4_selenium_demo.py`, fake-hash `requirements.fixed.txt` | `git diff break-before..break-after` |
 | N07 | Pages ran `SELECT *` (hashes / TOTP seeds loaded into templates) | **Break** | M | ✅ Break | Explicit column lists on every page and the API | `app.py` `member_home`, `trainer_home`, `api_member` |

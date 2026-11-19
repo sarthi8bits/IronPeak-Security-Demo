@@ -1,8 +1,8 @@
 # IronPeak Fitness: Security Documentation
 
 The security rules the app enforces, written down so they can be reviewed and tested.
-Each section names the ASVS 5.0 requirement it documents. Status per requirement: [ASVS_CHECKLIST.md](ASVS_CHECKLIST.md).
-Every finding and its proof: [SECURITY_FINDINGS.md](SECURITY_FINDINGS.md).
+Each section names the ASVS 5.0 requirement it documents. Status per requirement: [ASVS_CHECKLIST.md](days/day05-break-project-hardening/ASVS_CHECKLIST.md).
+Every finding and its proof: [SECURITY_FINDINGS.md](days/day05-break-project-hardening/SECURITY_FINDINGS.md).
 
 ---
 
@@ -134,7 +134,7 @@ python3 -m pip install -r dev-requirements.txt
 pre-commit install                    # gitleaks + Bandit on every commit
 pre-commit run --all-files
 pip-audit -r requirements.txt --require-hashes
-python3 security_proofs.py            # re-run every finding's proof (expects 28/28 fixed)
+python3 scripts/security_proofs.py    # re-run every finding's proof (expects 28/28 fixed)
 ```
 Dependencies are pinned with hashes: edit `requirements.in`, then
 `pip-compile --generate-hashes --strip-extras -o requirements.txt requirements.in`.
