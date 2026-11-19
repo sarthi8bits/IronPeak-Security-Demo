@@ -5,6 +5,7 @@ top alerts verified by hand, SAST vs DAST vs tests comparison, the one new DAST 
 
 | File | What |
 |---|---|
+| [day8.pptx](day8.pptx) | Presentation (9 slides, speaker notes per member) |
 | [DAST_REPORT.md](DAST_REPORT.md) | Method, alert counts by risk, verified alerts, fix + re-scan, SAST vs DAST vs tests table |
 | [verification.txt](verification.txt) | Raw curl transcript of the hand verification (V1–V7) |
 | [reports/original/](reports/original/) | `baseline`, `active-member`, `active-trainer` as `.html` + `.json` (1 High, 3 Medium, 3 Low) |
