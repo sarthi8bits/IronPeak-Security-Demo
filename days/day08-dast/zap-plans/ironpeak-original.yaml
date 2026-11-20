@@ -1,0 +1,103 @@
+# ZAP Automation Framework plan - IronPeak ORIGINAL app (v1.0, first commit 9973483),
+# logged in as BOTH roles: member "rahul" and trainer "coach.vikas" (v1.0 has no MFA).
+#
+# 1. Start the original app with a fresh DB:  see days/day08-dast/zap-plans/README.md
+#      -> http://127.0.0.1:5051
+# 2. ZAP desktop: Automation tab -> Load Plan... -> this file -> Run Plan
+#    or command line: /Applications/ZAP.app/Contents/MacOS/ZAP.sh -cmd -autorun <this file>
+# 3. Reports: REPORT_DIR below (HTML + JSON).  Delete gym.db and restart the app before the next active scan.
+env:
+  contexts:
+    - name: "IronPeak-original"
+      urls:
+        - "http://127.0.0.1:5051"
+      includePaths:
+        - "http://127.0.0.1:5051.*"
+      excludePaths:
+        - "http://127.0.0.1:5051/logout.*"          # v1.0 logs out with a GET - never let the scanner do it
+      authentication:
+        method: "browser"                           # ZAP fills the real login form in a headless browser
+        parameters:
+          loginPageUrl: "http://127.0.0.1:5051/login"
+          loginPageWait: 5
+          browserId: "chrome-headless"
+        verification:
+          method: "poll"
+          pollUrl: "http://127.0.0.1:5051/api/v1/members/3"   # v1.0: any logged-in user gets the JSON
+          pollFrequency: 60
+          pollUnits: "requests"
+          loggedInRegex: "full_name"
+          loggedOutRegex: "/login"                  # not logged in -> redirect page to /login
+      sessionManagement:
+        method: "autodetect"
+      users:
+        - name: "rahul"
+          credentials:
+            username: "rahul"
+            password: "Rahul@123"                   # documented demo account (README)
+        - name: "coach.vikas"
+          credentials:
+            username: "coach.vikas"
+            password: "Trainer@123"                 # documented demo account (README)
+  vars:
+    REPORT_DIR: "/Users/s.d./main/Personal/college/IronPeak_Fitness/days/day08-dast/reports/gui-original"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+  # ---- role 1: member
+  - type: spider
+    name: "spider as member"
+    parameters:
+      context: "IronPeak-original"
+      user: "rahul"
+      maxDuration: 3
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    name: "active scan as member"
+    parameters:
+      context: "IronPeak-original"
+      user: "rahul"
+      maxScanDurationInMins: 20
+      threadPerHost: 4
+  # ---- role 2: trainer
+  - type: spider
+    name: "spider as trainer"
+    parameters:
+      context: "IronPeak-original"
+      user: "coach.vikas"
+      maxDuration: 3
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    name: "active scan as trainer"
+    parameters:
+      context: "IronPeak-original"
+      user: "coach.vikas"
+      maxScanDurationInMins: 20
+      threadPerHost: 4
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    name: "HTML report"
+    parameters:
+      template: "traditional-html"
+      reportDir: "${REPORT_DIR}"
+      reportFile: "zap-original-member-trainer"
+      reportTitle: "IronPeak original v1.0 - logged in as member and trainer (ZAP plan)"
+  - type: report
+    name: "JSON report"
+    parameters:
+      template: "traditional-json"
+      reportDir: "${REPORT_DIR}"
+      reportFile: "zap-original-member-trainer"

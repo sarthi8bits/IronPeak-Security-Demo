@@ -1,0 +1,84 @@
+# ZAP Automation Framework plan - IronPeak HARDENED app (this repository), logged in as member "rahul".
+#
+# 1. Start the app (fresh demo DB):  see days/day08-dast/zap-plans/README.md
+#      -> http://127.0.0.1:5050
+# 2. ZAP desktop: Automation tab (bottom panel, "+" if hidden) -> Load Plan... -> this file -> Run Plan
+#    or command line: /Applications/ZAP.app/Contents/MacOS/ZAP.sh -cmd -autorun <this file>
+# 3. Reports: REPORT_DIR below (HTML + JSON).  Reset gym.db before the next active scan.
+#
+# The trainer role on the hardened app needs a TOTP code from a secret created at its first login,
+# so it can't be put in a static plan. scripts/dast_scan.py covers the trainer scan.
+env:
+  contexts:
+    - name: "IronPeak-hardened"
+      urls:
+        - "http://127.0.0.1:5050"
+      includePaths:
+        - "http://127.0.0.1:5050.*"
+      excludePaths:
+        - "http://127.0.0.1:5050/logout.*"          # never let the scanner log itself out
+        - "http://127.0.0.1:5050/static/.*"
+      authentication:
+        method: "browser"                           # ZAP fills the real login form (CSRF token included)
+        parameters:
+          loginPageUrl: "http://127.0.0.1:5050/login"
+          loginPageWait: 5
+          browserId: "chrome-headless"
+        verification:
+          method: "poll"                            # ask an endpoint that only answers when logged in
+          pollUrl: "http://127.0.0.1:5050/api/v1/members/3"
+          pollFrequency: 60
+          pollUnits: "requests"
+          loggedInRegex: "rahul"
+          loggedOutRegex: "authentication required"
+      sessionManagement:
+        method: "autodetect"
+      users:
+        - name: "rahul"
+          credentials:
+            username: "rahul"
+            password: "Rahul@123"                   # documented demo account (README)
+  vars:
+    REPORT_DIR: "/Users/s.d./main/Personal/college/IronPeak_Fitness/days/day08-dast/reports/gui-hardened"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+  - type: spider
+    name: "spider as rahul"
+    parameters:
+      context: "IronPeak-hardened"
+      user: "rahul"
+      maxDuration: 3
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    name: "active scan as rahul"
+    parameters:
+      context: "IronPeak-hardened"
+      user: "rahul"
+      maxScanDurationInMins: 20
+      threadPerHost: 4
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    name: "HTML report"
+    parameters:
+      template: "traditional-html"
+      reportDir: "${REPORT_DIR}"
+      reportFile: "zap-hardened-member"
+      reportTitle: "IronPeak hardened - logged in as member (ZAP plan)"
+  - type: report
+    name: "JSON report"
+    parameters:
+      template: "traditional-json"
+      reportDir: "${REPORT_DIR}"
+      reportFile: "zap-hardened-member"

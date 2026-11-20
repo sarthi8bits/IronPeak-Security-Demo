@@ -11,6 +11,7 @@ top alerts verified by hand, SAST vs DAST vs tests comparison, the one new DAST 
 | [reports/original/](reports/original/) | `baseline`, `active-member`, `active-trainer` as `.html` + `.json` (1 High, 3 Medium, 3 Low) |
 | [reports/hardened/](reports/hardened/) | Same three scans before the fix (1 Medium: `CSP: style-src unsafe-inline`) |
 | [reports/hardened-after-fix/](reports/hardened-after-fix/) | Re-scan after the fix: **0 High / 0 Medium / 0 Low** |
+| [zap-plans/](zap-plans/) | **Run it yourself in the ZAP app**: Automation Framework plans (`ironpeak-hardened.yaml`, `ironpeak-original.yaml`) + step-by-step manual |
 | [`/scripts/dast_scan.py`](../../scripts/dast_scan.py) | The automation: fresh DB per scan, logged-in explore through ZAP, spider, active scan, reports |
 
 Only DAST found `style-src 'unsafe-inline'`. It was fixed by moving all CSS into [`/static/app.css`](../../static/app.css).
