@@ -102,7 +102,8 @@ IronPeak_Fitness/
 ├── scripts/
 │   ├── security_proofs.py     re-runs all 28 findings (python3 scripts/security_proofs.py)
 │   ├── day4_proofs.py         Day 4 auth/session proofs
-│   └── dast_scan.py           Day 8 ZAP automation (baseline + logged-in active scans)
+│   ├── dast_scan.py           Day 8 ZAP automation (baseline + logged-in active scans)
+│   └── report_parser.py       Day 9 Bandit + Semgrep + ZAP → plan.csv + summary.md
 ├── semgrep-rules/             Day 7 custom Semgrep rules + rule unit tests
 ├── days/                      deliverables per course day (reports, slides, evidence)
 │   ├── day01-threat-model/
@@ -112,7 +113,8 @@ IronPeak_Fitness/
 │   ├── day05-break-project-hardening/
 │   ├── day06-api-security-tests/
 │   ├── day07-sast/
-│   └── day08-dast/
+│   ├── day08-dast/
+│   └── day09-report-parser/
 ├── kiranalink-orders-service/ Day 2 exercise (separate nested repository)
 ├── .pre-commit-config.yaml    gitleaks + Bandit + Semgrep custom rules on every commit
 └── gym.db, logs/              created on first run (not in Git)
@@ -130,6 +132,7 @@ IronPeak_Fitness/
 | 6 | API security tests (pytest), OWASP API Top 10 | [days/day06-api-security-tests](days/day06-api-security-tests/) + [tests/](tests/) |
 | 7 | SAST: Bandit + Semgrep, triage, custom rules | [days/day07-sast](days/day07-sast/) + [semgrep-rules/](semgrep-rules/) |
 | 8 | DAST with OWASP ZAP (logged in), SAST vs DAST vs tests | [days/day08-dast](days/day08-dast/) |
+| 9 | Report parser: Bandit + Semgrep + ZAP → prioritised plan, CVSS | [days/day09-report-parser](days/day09-report-parser/) |
 
 Each day folder has its own `README.md` with the task, the deliverables and how to reproduce the results.
 
