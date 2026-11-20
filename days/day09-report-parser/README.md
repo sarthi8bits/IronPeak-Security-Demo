@@ -92,6 +92,7 @@ The CVSS numbers come from a small CVSS v3.1 base-score function in the parser, 
 
 | File | What |
 |---|---|
+| [day9.pptx](day9.pptx) | Presentation (9 slides, speaker notes per member) |
 | [`/scripts/report_parser.py`](../../scripts/report_parser.py) | The parser (normalise → group → score → CSV + Markdown, CVSS helper) |
 | [output/plan.csv](output/plan.csv) | Every grouped finding for both versions: rank, priority, score, CWE, tools, locations, score breakdown, fix |
 | [output/summary.md](output/summary.md) | Counts by priority, per-version tables, top 3 with CVSS |
