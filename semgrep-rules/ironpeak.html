@@ -1,0 +1,9 @@
+<!-- Unit tests for ironpeak-jinja-safe-filter (semgrep --test semgrep-rules/) -->
+<!-- ruleid: ironpeak-jinja-safe-filter -->
+<p><strong>Goals:</strong> {{ m.goals|safe }}</p>
+<!-- ruleid: ironpeak-jinja-safe-filter -->
+<p>{{ m.health_notes | safe }}</p>
+<!-- ok: ironpeak-jinja-safe-filter -->
+<p><strong>Goals:</strong> {{ m.goals or 'No goals specified' }}</p>
+<!-- ok: ironpeak-jinja-safe-filter -->
+<!-- SECURITY FIX: |safe filter removed to prevent Stored XSS -->

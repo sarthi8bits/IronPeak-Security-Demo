@@ -55,3 +55,19 @@ rules:
               if <... $ID ...>:
                   ...
               ...
+
+  - id: ironpeak-jinja-safe-filter
+    languages: [generic]
+    severity: ERROR
+    paths:
+      include:
+        - "*.html"
+    message: >-
+      Jinja '|safe' turns off auto-escaping for this value. If any part of it comes from a user
+      (goals, health notes, names) it becomes stored XSS - Day 3 T12: {{ m.goals|safe }} ran a
+      member's script in the trainer's session. Remove '|safe' and let Jinja escape the output.
+    metadata:
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation (Cross-site Scripting)"
+      owasp: "A03:2021 Injection"
+      source: "IronPeak Day 3 finding T12, fixed on Day 2; gate added on Day 11"
+    pattern-regex: \{\{[^}]*\|\s*safe\b[^}]*\}\}

@@ -1,0 +1,222 @@
+# IronPeak security pipeline (Day 11).
+#
+# Gates (any failure turns the run red):
+#   1. Day 9 parser, --fail-on P1, over Bandit + Semgrep (registry + our rules) + ZAP baseline
+#   2. Day 6 API security tests (pytest)       3. Day 10 secret scanner
+#   4. gitleaks (git history)                  5. pip-audit (dependencies)
+# Every report is uploaded as an artifact, even when the gate fails.
+#
+# The pipeline (tools, tests, rules) always comes from THIS commit; the app it scans can be any commit:
+#   Actions -> security -> Run workflow -> target_ref = 9973483 (original v1.0), label = original
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: "App commit / branch / tag to scan (empty = this commit). Original v1.0: 9973483"
+        required: false
+        default: ""
+      label:
+        description: "Label for trend.csv (e.g. original, hardened)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}-${{ github.event.inputs.target_ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.14"
+  APP_URL: "http://127.0.0.1:5050"
+  GITLEAKS_VERSION: "8.30.0"
+  GITLEAKS_SHA256: "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e"
+  ZAP_IMAGE: "ghcr.io/zaproxy/zaproxy:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af"
+
+jobs:
+  security:
+    name: security gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the pipeline (tools, tests, rules, parser)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Choose the app version to scan
+        id: target
+        env:
+          IN_REF: ${{ github.event.inputs.target_ref }}
+          IN_LABEL: ${{ github.event.inputs.label }}
+        run: |
+          ref="${IN_REF:-$GITHUB_SHA}"
+          default_label="${GITHUB_EVENT_NAME}-${GITHUB_REF_NAME//\//-}"
+          label="${IN_LABEL:-$default_label}"
+          label="${label//[^A-Za-z0-9._-]/-}"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "label=$label" >> "$GITHUB_OUTPUT"
+          echo "Scanning app at '$ref' as '$label'"
+
+      - name: Check out the app to scan
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.target.outputs.ref }}
+          path: target
+          fetch-depth: 0            # gitleaks scans the history up to this commit
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install pinned, hash-checked tools
+        run: |
+          python -m pip install --require-hashes -r requirements.txt -r dev-requirements.txt
+          python -m venv .venv-sast
+          .venv-sast/bin/python -m pip install --require-hashes -r sast-requirements.txt
+          curl -sSfL -o gitleaks.tgz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks && sudo install gitleaks /usr/local/bin/gitleaks
+          mkdir -p reports/plan
+
+      # ------------------------------------------------------------ SAST
+      - name: Bandit
+        id: bandit
+        continue-on-error: true
+        run: bandit -c pyproject.toml -r target -f json -o reports/bandit.json
+
+      - name: Semgrep (p/python + p/flask)
+        id: semgrep
+        continue-on-error: true
+        working-directory: target
+        run: >
+          ../.venv-sast/bin/semgrep scan --config p/python --config p/flask --metrics=off
+          --exclude semgrep-rules --json -o ../reports/semgrep.json --error .
+
+      - name: Semgrep (our rules - incl. Jinja |safe)
+        id: semgrep_custom
+        continue-on-error: true
+        working-directory: target
+        run: >
+          ../.venv-sast/bin/semgrep scan --config ../semgrep-rules/ironpeak.yml --metrics=off
+          --exclude semgrep-rules --json -o ../reports/semgrep_custom.json --error .
+
+      # ------------------------------------------------------------ dependencies and secrets
+      - name: pip-audit
+        id: pipaudit
+        continue-on-error: true
+        run: pip-audit -r target/requirements.txt -f json -o reports/pip-audit.json --progress-spinner off
+
+      - name: gitleaks (git history)
+        id: gitleaks
+        continue-on-error: true
+        working-directory: target
+        run: gitleaks git --redact --no-banner --report-format json --report-path ../reports/gitleaks.json .
+
+      - name: Day 10 tool - secret scanner
+        id: secrets
+        continue-on-error: true
+        run: python tools/secret_scanner.py target --json reports/secret-scan.json
+
+      # ------------------------------------------------------------ runtime
+      - name: Day 6 API security tests
+        id: tests
+        continue-on-error: true
+        env:
+          APP_DIR: target
+        run: python -m pytest tests -v -p no:cacheprovider --junitxml=reports/pytest.xml
+
+      - name: Start the app on 127.0.0.1:5050
+        env:
+          SECRET_KEY: ${{ secrets.CI_SECRET_KEY }}    # optional GitHub Secret; never a key in the repo
+        run: |
+          [ -n "$SECRET_KEY" ] || SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+          export SECRET_KEY COOKIE_SECURE=0 IRONPEAK_DEMO_DATA=1 PORT=5050
+          export IRONPEAK_DB="$RUNNER_TEMP/gym.db" IRONPEAK_LOG_DIR="$RUNNER_TEMP/logs"
+          (cd target && nohup python app.py > "$RUNNER_TEMP/app.log" 2>&1 &)
+          for _ in $(seq 60); do
+            if curl -fs -o /dev/null "$APP_URL/login"; then echo "app is up"; exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/app.log"; exit 1
+
+      - name: ZAP baseline against 127.0.0.1:5050
+        id: zap
+        continue-on-error: true
+        run: |
+          chmod 777 reports
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-baseline.py -t "$APP_URL" -J zap-baseline.json -r zap-baseline.html -I
+
+      # ------------------------------------------------------------ gate, trend, artifacts
+      - name: Day 9 parser gate (--fail-on P1)
+        id: parser
+        continue-on-error: true
+        env:
+          LABEL: ${{ steps.target.outputs.label }}
+        run: >
+          python scripts/report_parser.py --out reports/plan --fail-on P1 --scan "$LABEL"
+          reports/bandit.json reports/semgrep.json reports/semgrep_custom.json reports/zap-baseline.json
+
+      - name: trend.csv line
+        if: always()
+        env:
+          LABEL: ${{ steps.target.outputs.label }}
+        run: |
+          cp "$RUNNER_TEMP/app.log" reports/app.log 2>/dev/null || true
+          python scripts/trend.py add --reports reports --label "$LABEL" \
+            --commit "$(git -C target rev-parse HEAD)" --run "$GITHUB_RUN_ID" --csv reports/trend.csv
+
+      - name: Upload every report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-reports-${{ steps.target.outputs.label }}-${{ github.run_id }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Security gate
+        if: always()
+        env:
+          LABEL: ${{ steps.target.outputs.label }}
+          PARSER: ${{ steps.parser.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          SECRETS: ${{ steps.secrets.outcome }}
+          GITLEAKS: ${{ steps.gitleaks.outcome }}
+          PIPAUDIT: ${{ steps.pipaudit.outcome }}
+          BANDIT: ${{ steps.bandit.outcome }}
+          SEMGREP: ${{ steps.semgrep.outcome }}
+          SEMGREP_CUSTOM: ${{ steps.semgrep_custom.outcome }}
+          ZAP: ${{ steps.zap.outcome }}
+        run: |
+          icon() { [ "$1" = success ] && echo "✅ pass" || echo "❌ $1"; }
+          {
+            echo "## Security gate: \`$LABEL\`"
+            echo "| Check | Result | Blocks the merge? |"
+            echo "|---|---|---|"
+            echo "| Day 9 parser (P1 over Bandit + Semgrep + ZAP) | $(icon "$PARSER") | yes |"
+            echo "| Day 6 API security tests | $(icon "$TESTS") | yes |"
+            echo "| Day 10 secret scanner | $(icon "$SECRETS") | yes |"
+            echo "| gitleaks | $(icon "$GITLEAKS") | yes |"
+            echo "| pip-audit | $(icon "$PIPAUDIT") | yes |"
+            echo "| Bandit / Semgrep / our rules / ZAP (feed the parser) | $(icon "$BANDIT") / $(icon "$SEMGREP") / $(icon "$SEMGREP_CUSTOM") / $(icon "$ZAP") | via parser |"
+            echo
+            if [ -f reports/plan/summary.md ]; then sed -n '/## Counts by priority/,/^$/p' reports/plan/summary.md; fi
+            echo
+            echo '```'; tail -n 1 reports/trend.csv 2>/dev/null; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          fail=0
+          for v in "$PARSER" "$TESTS" "$SECRETS" "$GITLEAKS" "$PIPAUDIT"; do [ "$v" = success ] || fail=1; done
+          if [ "$fail" = 1 ]; then echo "::error::Security gate FAILED - see the job summary and the artifact"; fi
+          exit "$fail"

@@ -136,6 +136,17 @@ def test_api2_pending_mfa_session_cannot_use_api(base_url, trainer_pending_mfa):
     assert r.headers["Content-Type"].startswith("application/json")
 
 
+# ======================================================== Stored XSS (Day 3 T12) - gate added on Day 11
+def test_xss_member_goals_are_escaped_on_trainer_page(base_url, member, trainer):
+    """A member's goals are shown on the trainer's page: they must come back HTML-escaped."""
+    payload = '<script>alert("xss-gate")</script>'
+    member.post(base_url + "/goals", allow_redirects=False,
+                data={"goals": payload, "health_notes": "", "csrf_token": csrf_token(member, base_url + "/member")})
+    page = trainer.get(base_url + "/trainer").text
+    assert payload not in page, "member input rendered raw on the trainer page (|safe?)"
+    assert "&lt;script&gt;alert(" in page
+
+
 # ======================================================== API8:2023 Security Misconfiguration
 def test_api8_security_headers_on_api_responses(base_url, member):
     r = member.get(base_url + "/api/v1/members/3")

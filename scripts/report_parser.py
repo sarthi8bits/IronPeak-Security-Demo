@@ -9,6 +9,7 @@ so a shell glob can pass whole folders (non-report JSON such as summary.json is 
         --scan hardened days/day07-sast/results/hardened/*.json days/day08-dast/reports/hardened-after-fix/*.json
 
 Writes <out>/plan.csv (every grouped finding, all versions) and <out>/summary.md.
+Pipeline gate (Day 11):  --fail-on P1  -> exit 1 when any scan has a finding at P1 (P2 / P3: that level or worse).
 """
 import csv
 import json
@@ -169,7 +170,7 @@ def load(path):
         data = json.load(fh)
     if not isinstance(data, dict):
         return None, []
-    if "site" in data and "@programName" in data:
+    if "site" in data and ("@programName" in data or "@version" in data):   # ZAP (also zap-baseline.py -J)
         return "zap", read_zap(data, path)
     results = data.get("results")
     if isinstance(results, list) and "metrics" in data and ("generated_at" in data or "errors" in data):
@@ -277,12 +278,18 @@ CVSS_HAND = OrderedDict([
 
 # ---------------------------------------------------------------- 7. main
 def parse_args(argv):
-    out, scans, current = "", OrderedDict(), None
+    out, scans, current, fail_on = "", OrderedDict(), None, None
     i = 0
     while i < len(argv):
         a = argv[i]
         if a == "--out":
             out = argv[i + 1]
+            i += 2
+            continue
+        if a == "--fail-on":
+            fail_on = argv[i + 1].upper()
+            if fail_on not in ("P1", "P2", "P3"):
+                sys.exit("--fail-on must be P1, P2 or P3")
             i += 2
             continue
         if a == "--scan":
@@ -291,16 +298,19 @@ def parse_args(argv):
             i += 2
             continue
         if current is None:
-            sys.exit("usage: report_parser.py --out DIR --scan LABEL FILE... [--scan LABEL FILE...]")
+            sys.exit(USAGE)
         scans[current].append(a)
         i += 1
     if not out or not scans:
-        sys.exit("usage: report_parser.py --out DIR --scan LABEL FILE... [--scan LABEL FILE...]")
-    return out.rstrip("/"), scans
+        sys.exit(USAGE)
+    return out.rstrip("/"), scans, fail_on
+
+
+USAGE = "usage: report_parser.py --out DIR [--fail-on P1|P2|P3] --scan LABEL FILE... [--scan LABEL FILE...]"
 
 
 def main():
-    out, scans = parse_args(sys.argv[1:])
+    out, scans, fail_on = parse_args(sys.argv[1:])
     plan, stats = OrderedDict(), OrderedDict()
     for label, files in scans.items():
         findings, per_tool, skipped = [], Counter(), []
@@ -370,6 +380,15 @@ def main():
         fh.write("\n".join(md) + "\n")
     print(f"wrote {out}/plan.csv and {out}/summary.md")
 
+    if fail_on:                                     # Day 11 pipeline gate
+        level = int(fail_on[1])
+        blocking = [(label, r) for label, rows in plan.items() for r in rows if int(r["priority"][1]) <= level]
+        for label, r in blocking:
+            print(f"GATE: {label} #{r['rank']} {r['priority']} {r['score']} {r['title']} ({r['cwe']}, {r['tools']})")
+        print(f"GATE {'FAILED' if blocking else 'PASSED'}: {len(blocking)} finding(s) at {fail_on} or worse")
+        return 1 if blocking else 0
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -15,14 +15,20 @@ gym.db-*
 *.db.bak
 logs/
 
-# Day 2 CI exercise files are kept local only (the vulnerable ci.yml must never run on GitHub)
-.github/
 
 # OS / tool output
 .DS_Store
 selenium_screenshots/
 .*
 !.secretscan-allow
+# GitHub Actions: only the Day 11 security pipeline is pushed. The Day 2 exercise workflows stay
+# local - the intentionally vulnerable ci.yml must never run on GitHub.
+!.github/
+.github/workflows/ci.yml
+.github/workflows/ci.fixed.yml
+
+# local pipeline runs
+reports/
 
 # secret_scanner default report
 secret-scan.json
