@@ -24,7 +24,8 @@ from datetime import datetime, timezone
 
 VERSION = "1.0.0"
 DEFAULT_EXCLUDE_DIRS = {".git", "venv", ".venv", ".venv-sast", "env", "node_modules", "__pycache__",
-                        ".pytest_cache", ".mypy_cache", ".tox", "dist", "build"}
+                        ".pytest_cache", ".mypy_cache", ".tox", "dist", "build",
+                        "reports"}          # generated scan output (git-ignored), e.g. scripts/run_pipeline_local.sh
 BINARY_EXT = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".zip", ".gz", ".tar", ".pptx", ".docx", ".xlsx",
               ".db", ".sqlite", ".pyc", ".so", ".dylib", ".jar", ".woff", ".woff2", ".ttf", ".dmg", ".mp4"}
 ALLOWLIST_NAME = ".secretscan-allow"

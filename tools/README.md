@@ -51,7 +51,7 @@ python3 tools/secret_scanner.py --help
 **Safety:**
 - **Read-only:** files are only opened for reading, and the tool writes nothing except its JSON report. It never scans that report.
 - **Scope guard:** it doesn't follow symlinks out of the scanned folder.
-- **Skipped automatically:** `.git`, `venv` / `.venv` / `.venv-sast`, `node_modules`, `__pycache__` and **nested repositories** (any folder with its own `.git`, e.g. `kiranalink-orders-service/`).
+- **Skipped automatically:** `.git`, `venv` / `.venv` / `.venv-sast`, `node_modules`, `__pycache__`, generated `reports/` and **nested repositories** (any folder with its own `.git`, e.g. `kiranalink-orders-service/`).
 - **No network access at all.**
 
 **Suppressing a finding:** add a line to `.secretscan-allow` in the scanned folder.

@@ -22,7 +22,8 @@ def run(path, tmp_path, *extra):
     return code, json.loads(out.read_text()) if out.exists() else None
 
 
-@pytest.mark.parametrize("value", ["ironpeak", FAKE_SMS, "abc", FAKE_AWS])
+@pytest.mark.parametrize("value", ["ironpeak", FAKE_SMS, "abc", FAKE_AWS],
+                         ids=["v1-key", "sms-key", "short", "aws-key"])   # keep fake keys out of test ids / reports
 def test_mask_never_shows_more_than_a_third(value):
     masked = scanner.mask(value)
     visible = len(masked.replace("*", ""))
