@@ -22,3 +22,7 @@ logs/
 .DS_Store
 selenium_screenshots/
 .*
+!.secretscan-allow
+
+# secret_scanner default report
+secret-scan.json

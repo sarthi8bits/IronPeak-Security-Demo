@@ -1,0 +1,494 @@
+{
+  "tool": "secret_scanner",
+  "version": "1.0.0",
+  "path": "<repo root (hardened)>",
+  "scanned_at": "2026-11-25T04:59:31.140133+00:00",
+  "duration_s": 0.29,
+  "files_scanned": 116,
+  "exit_code": 0,
+  "summary": {
+    "findings": 0,
+    "suppressed": 42,
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    }
+  },
+  "findings": [],
+  "suppressed": [
+    {
+      "file": "days/day01-threat-model/threat-model-report.md",
+      "line": 222,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "f4bfda6686bd79ce",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "days/day01-threat-model/threat-model-report.md",
+      "line": 235,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "f4bfda6686bd79ce",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "days/day01-threat-model/threat-model-report.md",
+      "line": 625,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "f4bfda6686bd79ce",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "days/day03-code-review-fixes/BREACH_SCENARIOS_AND_FIXES.md",
+      "line": 324,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "9ce17d38588c8d5c",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "days/day03-code-review-fixes/BREACH_SCENARIOS_AND_FIXES.md",
+      "line": 405,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "R*******3",
+      "length": 9,
+      "fingerprint": "8ff7917ab3fc541a",
+      "suppressed_reason": "write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords"
+    },
+    {
+      "file": "days/day03-code-review-fixes/HANDS_ON_LAB_GUIDE.md",
+      "line": 231,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "H********3",
+      "length": 10,
+      "fingerprint": "efd376d4c29e7f4e",
+      "suppressed_reason": "write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords"
+    },
+    {
+      "file": "days/day03-code-review-fixes/HANDS_ON_LAB_GUIDE.md",
+      "line": 345,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "feec26c276366964",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "days/day03-code-review-fixes/HANDS_ON_LAB_GUIDE.md",
+      "line": 351,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "feec26c276366964",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "days/day04-auth-sessions-mfa/browser-demo.md",
+      "line": 92,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "61895e22b7852da7",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "days/day04-auth-sessions-mfa/browser-demo.md",
+      "line": 320,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "61895e22b7852da7",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "days/day04-auth-sessions-mfa/demo-steps.md",
+      "line": 248,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "T*********3",
+      "length": 11,
+      "fingerprint": "6f5f3d6a9296894b",
+      "suppressed_reason": "write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords"
+    },
+    {
+      "file": "days/day07-sast/SAST_TRIAGE.md",
+      "line": 56,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "d94303a04a2e30ef",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "days/day07-sast/SAST_TRIAGE.md",
+      "line": 68,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "Co********************77",
+      "length": 24,
+      "fingerprint": "cadca9761351f661",
+      "suppressed_reason": "write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords"
+    },
+    {
+      "file": "days/day07-sast/SAST_TRIAGE.md",
+      "line": 69,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "T*********3",
+      "length": 11,
+      "fingerprint": "6613785d892c838c",
+      "suppressed_reason": "write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords"
+    },
+    {
+      "file": "days/day07-sast/SAST_TRIAGE.md",
+      "line": 76,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "d94303a04a2e30ef",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "days/day07-sast/SAST_TRIAGE.md",
+      "line": 77,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "wr**********rd",
+      "length": 14,
+      "fingerprint": "d4c496cceffa6e12",
+      "suppressed_reason": "write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords"
+    },
+    {
+      "file": "days/day07-sast/results/original/bandit.json",
+      "line": 44,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "451d153d2aeeeb4f",
+      "suppressed_reason": "Day 7 evidence: Bandit's own report of the v1.0 hard-coded key"
+    },
+    {
+      "file": "days/day08-dast/zap-plans/ironpeak-hardened.yaml",
+      "line": 40,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "R*******3",
+      "length": 9,
+      "fingerprint": "0fbe378fac35b9ce",
+      "suppressed_reason": "Day 8 ZAP plans log in with the published demo accounts (README)"
+    },
+    {
+      "file": "days/day08-dast/zap-plans/ironpeak-original.yaml",
+      "line": 37,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "R*******3",
+      "length": 9,
+      "fingerprint": "75cdc366bed18ca3",
+      "suppressed_reason": "Day 8 ZAP plans log in with the published demo accounts (README)"
+    },
+    {
+      "file": "days/day08-dast/zap-plans/ironpeak-original.yaml",
+      "line": 41,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "T*********3",
+      "length": 11,
+      "fingerprint": "1e9f179b27cfe991",
+      "suppressed_reason": "Day 8 ZAP plans log in with the published demo accounts (README)"
+    },
+    {
+      "file": "days/day10-secret-scanner/README.md",
+      "line": 32,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "a54bb80f0d653f6d",
+      "suppressed_reason": "Day 1-7 write-ups quote the v1.0 key \"ironpeak\" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment"
+    },
+    {
+      "file": "scripts/dast_scan.py",
+      "line": 144,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "Or*******************91",
+      "length": 23,
+      "fingerprint": "9f8870b3b64942e8",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/dast_scan.py",
+      "line": 148,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "Or*******************92",
+      "length": 23,
+      "fingerprint": "8c3fe4145a65ebb2",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/dast_scan.py",
+      "line": 150,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "wr**********rd",
+      "length": 14,
+      "fingerprint": "62d4d34e117dd181",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/dast_scan.py",
+      "line": 182,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "no************rd",
+      "length": 16,
+      "fingerprint": "8cb4063e11e1142b",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/dast_scan.py",
+      "line": 182,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "Or*******************93",
+      "length": 23,
+      "fingerprint": "38f8a44588ff6a8c",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/day4_proofs.py",
+      "line": 22,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "p****-",
+      "length": 6,
+      "fingerprint": "8fb692c2a6295054",
+      "suppressed_reason": "proofs start throw-away app copies with a dummy SECRET_KEY (\"proof-kkkk...\")"
+    },
+    {
+      "file": "scripts/day4_proofs.py",
+      "line": 105,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "pa********34",
+      "length": 12,
+      "fingerprint": "f2204189e21ae5a3",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/day4_proofs.py",
+      "line": 184,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "R*******3",
+      "length": 9,
+      "fingerprint": "dd792e00f313a9fe",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/security_proofs.py",
+      "line": 31,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "Co********************77",
+      "length": 24,
+      "fingerprint": "1b9fefba9b23d12a",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/security_proofs.py",
+      "line": 49,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "p****-",
+      "length": 6,
+      "fingerprint": "56e3ccebdd11f8b4",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/security_proofs.py",
+      "line": 102,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "T*********3",
+      "length": 11,
+      "fingerprint": "174fef68396ced0a",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/security_proofs.py",
+      "line": 250,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "pa********34",
+      "length": 12,
+      "fingerprint": "127040a7324881f7",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/security_proofs.py",
+      "line": 294,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "R*******3",
+      "length": 9,
+      "fingerprint": "95d21885b4cfcdd9",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/security_proofs.py",
+      "line": 374,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "no***********rd",
+      "length": 15,
+      "fingerprint": "ab1975a83c98344d",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "scripts/security_proofs.py",
+      "line": 377,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "R*******3",
+      "length": 9,
+      "fingerprint": "95d21885b4cfcdd9",
+      "suppressed_reason": "attack proofs log in with demo accounts and send deliberately wrong / weak passwords"
+    },
+    {
+      "file": "tests/conftest.py",
+      "line": 58,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "a******-",
+      "length": 8,
+      "fingerprint": "b54e35e4c0eed963",
+      "suppressed_reason": "pytest attack tests send deliberately wrong passwords and a dummy SECRET_KEY"
+    },
+    {
+      "file": "tests/test_api_security.py",
+      "line": 82,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "de33b26f741fba26",
+      "suppressed_reason": "test_api5 signs a cookie with \"ironpeak\" on purpose: the attacker's guess of the v1.0 key"
+    },
+    {
+      "file": "tests/test_api_security.py",
+      "line": 120,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "wr**********rd",
+      "length": 14,
+      "fingerprint": "6942ae3441d8e35b",
+      "suppressed_reason": "pytest attack tests send deliberately wrong passwords and a dummy SECRET_KEY"
+    },
+    {
+      "file": "tests/test_api_security.py",
+      "line": 121,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "wr**********rd",
+      "length": 14,
+      "fingerprint": "6942ae3441d8e35b",
+      "suppressed_reason": "pytest attack tests send deliberately wrong passwords and a dummy SECRET_KEY"
+    },
+    {
+      "file": "tests/test_secret_scanner.py",
+      "line": 38,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "fcfea269d3e919eb",
+      "suppressed_reason": "test_api5 signs a cookie with \"ironpeak\" on purpose: the attacker's guess of the v1.0 key"
+    },
+    {
+      "file": "tests/test_secret_scanner.py",
+      "line": 73,
+      "rule": "generic-secret",
+      "severity": "medium",
+      "description": "Password / token / key assigned a literal",
+      "masked": "R*******3",
+      "length": 9,
+      "fingerprint": "b4cb58ff234e209b",
+      "suppressed_reason": "pytest attack tests send deliberately wrong passwords and a dummy SECRET_KEY"
+    }
+  ],
+  "skipped": [
+    {
+      "path": "kiranalink-orders-service",
+      "reason": "nested git repository"
+    },
+    {
+      "path": "days/day07-sast/results/hardened",
+      "reason": "nested git repository"
+    }
+  ]
+}

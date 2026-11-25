@@ -1,0 +1,8 @@
+secret_scanner 1.0.0  path=<git worktree of 9973483 (original)>  files=11  (0.01s)
+
+Secrets found (value masked):
+  app.py:23  [HIGH] flask-secret-key  i******k
+  app.py:26  [HIGH] live-api-key  sm**********************e7
+
+RESULT: FAIL  findings=2 (high=2)  suppressed=0  json=<repo root (hardened)>/days/day10-secret-scanner/evidence/original.json  exit=1
+original exit=1

@@ -1,0 +1,50 @@
+secret_scanner 1.0.0  path=<repo root (hardened)>  files=116  (0.29s)
+  skipped kiranalink-orders-service  (nested git repository)
+  skipped days/day07-sast/results/hardened  (nested git repository)
+
+Suppressed by .secretscan-allow (42):
+  days/day01-threat-model/threat-model-report.md:222  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  days/day01-threat-model/threat-model-report.md:235  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  days/day01-threat-model/threat-model-report.md:625  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  days/day03-code-review-fixes/BREACH_SCENARIOS_AND_FIXES.md:324  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  days/day03-code-review-fixes/BREACH_SCENARIOS_AND_FIXES.md:405  generic-secret  R*******3  - write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords
+  days/day03-code-review-fixes/HANDS_ON_LAB_GUIDE.md:231  generic-secret  H********3  - write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords
+  days/day03-code-review-fixes/HANDS_ON_LAB_GUIDE.md:345  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  days/day03-code-review-fixes/HANDS_ON_LAB_GUIDE.md:351  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  days/day04-auth-sessions-mfa/browser-demo.md:92  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  days/day04-auth-sessions-mfa/browser-demo.md:320  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  days/day04-auth-sessions-mfa/demo-steps.md:248  generic-secret  T*********3  - write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords
+  days/day07-sast/SAST_TRIAGE.md:56  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  days/day07-sast/SAST_TRIAGE.md:68  generic-secret  Co********************77  - write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords
+  days/day07-sast/SAST_TRIAGE.md:69  generic-secret  T*********3  - write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords
+  days/day07-sast/SAST_TRIAGE.md:76  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  days/day07-sast/SAST_TRIAGE.md:77  generic-secret  wr**********rd  - write-ups quote the published demo-account passwords (README) and deliberately wrong test passwords
+  days/day07-sast/results/original/bandit.json:44  generic-secret  i******k  - Day 7 evidence: Bandit's own report of the v1.0 hard-coded key
+  days/day08-dast/zap-plans/ironpeak-hardened.yaml:40  generic-secret  R*******3  - Day 8 ZAP plans log in with the published demo accounts (README)
+  days/day08-dast/zap-plans/ironpeak-original.yaml:37  generic-secret  R*******3  - Day 8 ZAP plans log in with the published demo accounts (README)
+  days/day08-dast/zap-plans/ironpeak-original.yaml:41  generic-secret  T*********3  - Day 8 ZAP plans log in with the published demo accounts (README)
+  days/day10-secret-scanner/README.md:32  flask-secret-key  i******k  - Day 1-7 write-ups quote the v1.0 key "ironpeak" as evidence of finding T02; that key is retired - the app only reads SECRET_KEY from the environment
+  scripts/dast_scan.py:144  generic-secret  Or*******************91  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/dast_scan.py:148  generic-secret  Or*******************92  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/dast_scan.py:150  generic-secret  wr**********rd  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/dast_scan.py:182  generic-secret  no************rd  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/dast_scan.py:182  generic-secret  Or*******************93  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/day4_proofs.py:22  flask-secret-key  p****-  - proofs start throw-away app copies with a dummy SECRET_KEY ("proof-kkkk...")
+  scripts/day4_proofs.py:105  generic-secret  pa********34  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/day4_proofs.py:184  generic-secret  R*******3  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/security_proofs.py:31  generic-secret  Co********************77  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/security_proofs.py:49  generic-secret  p****-  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/security_proofs.py:102  generic-secret  T*********3  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/security_proofs.py:250  generic-secret  pa********34  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/security_proofs.py:294  generic-secret  R*******3  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/security_proofs.py:374  generic-secret  no***********rd  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  scripts/security_proofs.py:377  generic-secret  R*******3  - attack proofs log in with demo accounts and send deliberately wrong / weak passwords
+  tests/conftest.py:58  generic-secret  a******-  - pytest attack tests send deliberately wrong passwords and a dummy SECRET_KEY
+  tests/test_api_security.py:82  flask-secret-key  i******k  - test_api5 signs a cookie with "ironpeak" on purpose: the attacker's guess of the v1.0 key
+  tests/test_api_security.py:120  generic-secret  wr**********rd  - pytest attack tests send deliberately wrong passwords and a dummy SECRET_KEY
+  tests/test_api_security.py:121  generic-secret  wr**********rd  - pytest attack tests send deliberately wrong passwords and a dummy SECRET_KEY
+  tests/test_secret_scanner.py:38  flask-secret-key  i******k  - test_api5 signs a cookie with "ironpeak" on purpose: the attacker's guess of the v1.0 key
+  tests/test_secret_scanner.py:73  generic-secret  R*******3  - pytest attack tests send deliberately wrong passwords and a dummy SECRET_KEY
+
+RESULT: PASS  findings=0  suppressed=42  json=days/day10-secret-scanner/evidence/hardened.json  exit=0
+hardened exit=0

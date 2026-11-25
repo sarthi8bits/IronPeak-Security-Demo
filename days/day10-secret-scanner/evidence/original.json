@@ -1,0 +1,43 @@
+{
+  "tool": "secret_scanner",
+  "version": "1.0.0",
+  "path": "<git worktree of 9973483 (original)>",
+  "scanned_at": "2026-11-25T04:58:22.020585+00:00",
+  "duration_s": 0.01,
+  "files_scanned": 11,
+  "exit_code": 1,
+  "summary": {
+    "findings": 2,
+    "suppressed": 0,
+    "by_severity": {
+      "critical": 0,
+      "high": 2,
+      "medium": 0,
+      "low": 0
+    }
+  },
+  "findings": [
+    {
+      "file": "app.py",
+      "line": 23,
+      "rule": "flask-secret-key",
+      "severity": "high",
+      "description": "Hard-coded Flask secret key",
+      "masked": "i******k",
+      "length": 8,
+      "fingerprint": "83ac3e28b2083313"
+    },
+    {
+      "file": "app.py",
+      "line": 26,
+      "rule": "live-api-key",
+      "severity": "high",
+      "description": "Live API key (sk_live_ / sms_live_ ...)",
+      "masked": "sm**********************e7",
+      "length": 26,
+      "fingerprint": "19f8fef7383ca09e"
+    }
+  ],
+  "suppressed": [],
+  "skipped": []
+}
