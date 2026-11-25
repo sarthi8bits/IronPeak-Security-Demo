@@ -49,7 +49,8 @@ def zap(d):
 def pytest_xml(path):
     if not os.path.isfile(path):
         return "", ""
-    root = ET.parse(path).getroot()  # nosec B314 # trusted: our own pytest output, never user-supplied XML
+    # trusted: our own pytest output, never user-supplied XML (stdlib-only tool, so no defusedxml)
+    root = ET.parse(path).getroot()  # nosec B314  # nosemgrep: python.lang.security.use-defused-xml-parse.use-defused-xml-parse
     suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
     total = sum(int(s.get("tests", 0)) for s in suites)
     failed = sum(int(s.get("failures", 0)) + int(s.get("errors", 0)) for s in suites)
