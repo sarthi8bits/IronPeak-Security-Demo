@@ -2,6 +2,8 @@
 
 Group 6 (IronPeak) brief: *walk the repo (skip venv), find keys / passwords / tokens with regex, print file:line with the value masked.*
 
+Presentation: [day10.pptx](day10.pptx) (9 slides, speaker notes per member).
+
 The tool is [`tools/secret_scanner.py`](../../tools/secret_scanner.py) and its documentation is [`tools/README.md`](../../tools/README.md)
 (what it checks, how to run it, what it cannot detect). Day 11's pipeline calls it from `tools/`.
 
