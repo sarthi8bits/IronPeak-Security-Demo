@@ -3,6 +3,8 @@
 [`.github/workflows/security.yml`](../../.github/workflows/security.yml) runs on **every PR and every push to `main`**,
 and manually for any commit (`Actions → security → Run workflow → target_ref`).
 
+Presentation: [day11.pptx](day11.pptx) (9 slides, speaker notes per member).
+
 ## What it runs
 
 | # | Step | Tool | Gate? |
