@@ -116,8 +116,10 @@ IronPeak_Fitness/
 │   ├── day07-sast/
 │   ├── day08-dast/
 │   ├── day09-report-parser/
-│   └── day10-secret-scanner/
+│   ├── day10-secret-scanner/
+│   └── day11-security-pipeline/
 ├── kiranalink-orders-service/ Day 2 exercise (separate nested repository)
+├── .github/workflows/security.yml  Day 11 pipeline: SAST, pip-audit, gitleaks, secrets, tests, ZAP, parser gate
 ├── .pre-commit-config.yaml    gitleaks + Bandit + Semgrep custom rules on every commit
 └── gym.db, logs/              created on first run (not in Git)
 ```
@@ -136,6 +138,7 @@ IronPeak_Fitness/
 | 8 | DAST with OWASP ZAP (logged in), SAST vs DAST vs tests | [days/day08-dast](days/day08-dast/) |
 | 9 | Report parser: Bandit + Semgrep + ZAP → prioritised plan, CVSS | [days/day09-report-parser](days/day09-report-parser/) |
 | 10 | Our pipeline tool: secret scanner | [days/day10-secret-scanner](days/day10-secret-scanner/) + [tools/](tools/) |
+| 11 | Security pipeline (GitHub Actions) with real gates, trend.csv | [days/day11-security-pipeline](days/day11-security-pipeline/) + [.github/workflows/security.yml](.github/workflows/security.yml) |
 
 Each day folder has its own `README.md` with the task, the deliverables and how to reproduce the results.
 

@@ -1,0 +1,92 @@
+===== original (9973483)
+bandit:         1
+semgrep:        1
+semgrep custom: 1
+pip-audit:      0
+gitleaks:       1
+secret scanner: 1
+pytest:         1
+zap baseline:   0
+parser gate:    1
+bandit_high=2
+semgrep_custom=12
+pip_audit_vulns=0
+gitleaks_leaks=8
+secret_scanner_findings=2
+tests_passed=23
+tests_failed=41
+zap_high=0
+zap_medium=3
+zap_low=2
+zap_info=2
+plan_p1=4
+gate=FAIL
+===== hardened (9f68dda)
+bandit:         0
+semgrep:        0
+semgrep custom: 0
+pip-audit:      0
+gitleaks:       0
+secret scanner: 0
+pytest:         0
+zap baseline:   0
+parser gate:    0
+bandit_high=0
+semgrep_custom=0
+pip_audit_vulns=0
+gitleaks_leaks=0
+secret_scanner_findings=0
+tests_passed=64
+tests_failed=0
+zap_high=0
+zap_medium=0
+zap_low=0
+zap_info=3
+plan_p1=0
+gate=PASS
+===== pr-reintroduce-safe (dae2908)
+bandit:         0
+semgrep:        0
+semgrep custom: 1
+pip-audit:      0
+gitleaks:       0
+secret scanner: 0
+pytest:         1
+zap baseline:   0
+parser gate:    1
+bandit_high=0
+semgrep_custom=1
+pip_audit_vulns=0
+gitleaks_leaks=0
+secret_scanner_findings=0
+tests_passed=63
+tests_failed=1
+zap_high=0
+zap_medium=0
+zap_low=0
+zap_info=3
+plan_p1=1
+gate=FAIL
+===== pr-revert (4d9181f)
+bandit:         0
+semgrep:        0
+semgrep custom: 0
+pip-audit:      0
+gitleaks:       0
+secret scanner: 0
+pytest:         0
+zap baseline:   0
+parser gate:    0
+bandit_high=0
+semgrep_custom=0
+pip_audit_vulns=0
+gitleaks_leaks=0
+secret_scanner_findings=0
+tests_passed=64
+tests_failed=0
+zap_high=0
+zap_medium=0
+zap_low=0
+zap_info=3
+plan_p1=0
+gate=PASS

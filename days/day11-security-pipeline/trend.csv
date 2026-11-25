@@ -1,0 +1,5 @@
+date,label,commit,run,bandit_high,bandit_medium,bandit_low,semgrep_registry,semgrep_custom,pip_audit_vulns,gitleaks_leaks,secret_scanner_findings,tests_passed,tests_failed,zap_high,zap_medium,zap_low,zap_info,plan_p1,plan_p2,plan_p3,gate
+2026-11-25 10:23,original,9973483cdb6c,local,2,1,2,4,12,0,8,2,23,41,0,3,2,2,4,5,9,FAIL
+2026-11-25 10:23,hardened,9f68ddafb87e,local,0,0,0,0,0,0,0,0,64,0,0,0,0,3,0,0,3,PASS
+2026-11-25 10:24,pr-reintroduce-safe,dae2908c04dc,local,0,0,0,0,1,0,0,0,63,1,0,0,0,3,1,0,3,FAIL
+2026-11-25 10:25,pr-revert,4d9181f40c2f,local,0,0,0,0,0,0,0,0,64,0,0,0,0,3,0,0,3,PASS
