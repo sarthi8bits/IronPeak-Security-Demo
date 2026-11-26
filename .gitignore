@@ -32,3 +32,6 @@ reports/
 
 # secret_scanner default report
 secret-scan.json
+
+# separate project with its own .git - not part of IronPeak (it broke actions/checkout as a gitlink)
+kiranalink-orders-service/
