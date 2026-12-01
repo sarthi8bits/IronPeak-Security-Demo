@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ cfg.bot }} &middot; AI assistant</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="assistant-page">
+<header class="assistant-header">
+  <strong>{{ cfg.bot }} &middot; {{ cfg.app }} AI assistant (beta)</strong>
+  <span>{{ user.full_name }} ({{ user.role }}) &middot; <a href="/">Back to app</a></span>
+</header>
+<main class="assistant-main">
+  <div class="card">
+    <p class="muted">Training add-on with a MOCK model - no real AI. {{ cfg.hint }}.</p>
+    {% if message %}<div class="you"><b>You:</b> {{ message }}</div>{% endif %}
+    {% if reply %}<div class="bot"><b>{{ cfg.bot }}:</b> {{ reply }}</div>{% endif %}
+    {% if tool_call %}<div class="tool">&#9881; Tool called: {{ tool_call[0] }}({{ tool_call[1] }})</div>{% endif %}
+    <form method="post">
+      {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+      <textarea name="message" rows="3" maxlength="500" placeholder="Ask {{ cfg.bot }} something..."></textarea>
+      <button type="submit">Send</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

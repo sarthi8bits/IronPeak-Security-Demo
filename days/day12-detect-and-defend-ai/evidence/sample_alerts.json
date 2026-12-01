@@ -1,0 +1,40 @@
+{
+  "logfile": "logs/sample_activity.log",
+  "events": 643,
+  "alerts": [
+    {
+      "rule": "brute_force",
+      "severity": "HIGH",
+      "ts": "2026-11-07T21:14:00",
+      "summary": "Brute-force login on 'coach.vikas' from 185.220.101.47 (10+ failures in 5m)",
+      "ip": "185.220.101.47",
+      "username": "coach.vikas",
+      "count": 10
+    },
+    {
+      "rule": "credential_stuffing",
+      "severity": "HIGH",
+      "ts": "2026-11-10T02:03:00",
+      "summary": "Credential stuffing from 103.152.79.12 (5 distinct usernames in 10m)",
+      "ip": "103.152.79.12",
+      "distinct_usernames": 5
+    },
+    {
+      "rule": "off_hours_new_ip_staff",
+      "severity": "HIGH",
+      "ts": "2026-11-12T03:12:00",
+      "summary": "Off-hours staff login for 'coach.anjali' at 03:12 from new IP 196.51.17.83",
+      "ip": "196.51.17.83",
+      "username": "coach.anjali"
+    },
+    {
+      "rule": "record_scraping",
+      "severity": "HIGH",
+      "ts": "2026-11-14T16:40:00",
+      "summary": "API record scraping by user:5 (15 distinct IDs in 5m)",
+      "ip": "49.36.191.224",
+      "user_id": 5,
+      "distinct_ids": 15
+    }
+  ]
+}

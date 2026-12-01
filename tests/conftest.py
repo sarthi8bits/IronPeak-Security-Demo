@@ -51,7 +51,7 @@ def base_url():
     for name in ("app.py", "common-passwords.txt"):
         if os.path.exists(os.path.join(APP_DIR, name)):
             shutil.copy(os.path.join(APP_DIR, name), work)
-    for folder in ("templates", "static"):
+    for folder in ("templates", "static", "addons"):
         if os.path.isdir(os.path.join(APP_DIR, folder)):
             shutil.copytree(os.path.join(APP_DIR, folder), os.path.join(work, folder))
     port = _free_port()

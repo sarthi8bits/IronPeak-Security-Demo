@@ -1114,6 +1114,9 @@ def api_member(member_id):
     })
 
 
+from addons import init_addons
+init_addons(app, DB_PATH)
+
 if __name__ == "__main__":
     from werkzeug.serving import WSGIRequestHandler
     # Do not advertise framework / Python versions in the Server header (ASVS 13.4.6)

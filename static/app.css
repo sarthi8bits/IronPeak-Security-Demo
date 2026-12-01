@@ -216,3 +216,13 @@ pre {
 .btn-ghost { background: transparent; color: var(--text-muted); padding: 4px; }
 .qr-img { background: #fff; padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
 .plan-box { background: #f8fafc; padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 14px; }
+
+/* Day 12 AI assistant add-on (moved out of inline <style> for CSP style-src 'self') */
+body.assistant-page { background: #f5f3fb; color: #1f1b2e; margin: 0; }
+.assistant-header { background: #4c1d95; color: #fff; padding: 14px 28px; display: flex; justify-content: space-between; }
+.assistant-header a { color: #fff; }
+.assistant-main { max-width: 820px; margin: 28px auto; padding: 0 16px; }
+.you { background: #ede9fe; border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+.bot { background: #f0fdf4; border-radius: 8px; padding: 10px 14px; margin: 8px 0; white-space: pre-wrap; }
+.tool { background: #fef3c7; border-radius: 8px; padding: 8px 14px; margin: 8px 0; font-size: 14px; }
+.assistant-main textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #c4b5fd; border-radius: 6px; }
