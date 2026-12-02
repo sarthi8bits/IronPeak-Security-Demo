@@ -23,6 +23,8 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY --chown=appuser:appuser app.py common-passwords.txt ./
 COPY --chown=appuser:appuser templates/ templates/
 COPY --chown=appuser:appuser static/ static/
+# Day 12 add-ons: app.py imports them at start-up (missing here = container crash)
+COPY --chown=appuser:appuser addons/ addons/
 
 # FIX 7: Switch to non-root user (CICD-SEC-4, CICD-SEC-6)
 USER appuser

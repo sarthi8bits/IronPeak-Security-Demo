@@ -3,7 +3,7 @@ import json
 import os
 from datetime import datetime
 
-from flask import g, request, session
+from flask import g, request
 
 LOGIN_PATHS = {"/login", "/api/v1/login"}
 
@@ -25,7 +25,7 @@ def init_activity_log(app):
     def _write_activity(resp):
         if request.path.startswith("/static"):
             return resp
-        uid = g.user["id"] if g.get("user") else session.get("user_id")
+        uid = g.user["id"] if g.get("user") else None   # server-side session only (Day 13)
         entry = {
             "ts": datetime.now().isoformat(timespec="seconds"),
             "ip": request.remote_addr,

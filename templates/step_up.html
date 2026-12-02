@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card card-sm">
+  <h2>Confirm it's you</h2>
+  <p class="muted">You are about to see members' health notes. IronPeak does not trust a session on its own for this:
+    your last sign-in was too long ago, or this session is now used from a different network or device.
+    {% if uses_totp %}Enter a new code from your authenticator app.{% else %}Enter your password again.{% endif %}
+    Access then stays open for {{ max_minutes }} minute{{ '' if max_minutes == 1 else 's' }}.</p>
+
+  {% if error %}
+    <div class="err-box">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="/step-up">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if uses_totp %}
+      <label for="proof"><strong>Authenticator code</strong></label>
+      <input id="proof" name="proof" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+             autocomplete="one-time-code" placeholder="123456" required autofocus>
+    {% else %}
+      <label for="proof"><strong>Password</strong></label>
+      <input id="proof" name="proof" type="password" autocomplete="current-password" required autofocus>
+    {% endif %}
+    <button class="btn-block" type="submit">Verify</button>
+  </form>
+
+  <p class="foot-form"><a class="btn-ghost" href="{{ next }}">Cancel</a></p>
+</div>
+{% endblock %}

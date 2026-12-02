@@ -226,3 +226,8 @@ body.assistant-page { background: #f5f3fb; color: #1f1b2e; margin: 0; }
 .bot { background: #f0fdf4; border-radius: 8px; padding: 10px 14px; margin: 8px 0; white-space: pre-wrap; }
 .tool { background: #fef3c7; border-radius: 8px; padding: 8px 14px; margin: 8px 0; font-size: 14px; }
 .assistant-main textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #c4b5fd; border-radius: 6px; }
+
+/* Day 13 Zero Trust: health notes locked until a fresh proof of identity (step-up) */
+.note-locked { margin: 8px 0 4px; padding: 8px 10px; border: 1px dashed #b45309; border-radius: 6px; background: #fffbeb; color: #78350f; }
+.lock-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; background: #fde68a; color: #78350f; margin-right: 6px; }
+.lock-link { color: var(--primary); font-weight: 600; margin-left: 4px; }

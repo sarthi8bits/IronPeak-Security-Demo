@@ -23,7 +23,7 @@ import re
 import sqlite3
 from datetime import datetime
 
-from flask import Blueprint, g, render_template, request, session
+from flask import Blueprint, g, render_template, request
 
 MAX_MESSAGE_LEN = 500
 
@@ -158,7 +158,9 @@ def init_assistant(app, db_path):
 
     @bp.route("/assistant", methods=["GET", "POST"])
     def assistant():
-        uid = (g.user["id"] if g.get("user") else None) or session.get("user_id")
+        # Zero Trust (Day 13): identity only from the server-side session (load_session),
+        # never from a value in the cookie - that bypassed idle timeout, MFA and revocation
+        uid = g.user["id"] if g.get("user") else None
         if not uid:
             return "Please log in first.", 401
         con = db()

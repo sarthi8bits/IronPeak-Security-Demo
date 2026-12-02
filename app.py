@@ -96,6 +96,11 @@ MFA_REQUIRED_ROLES = {"trainer"}
 MFA_MAX_ATTEMPTS = 5
 MFA_ISSUER = "IronPeak Fitness"
 
+# Zero Trust (Day 13): a valid session is not enough to read someone else's health data.
+# The last proof of identity (password + TOTP, or a step-up) must be at most this old.
+STEP_UP_MAX_AGE = int(os.environ.get("IRONPEAK_STEP_UP_SECONDS", "300"))   # 5 minutes
+STEP_UP_NEXT_PAGES = {"/trainer", "/member", "/account"}   # where /step-up may send the user back
+
 # Password-reset OTP limits
 OTP_LIFETIME = 600              # 10 minutes
 OTP_RESEND_COOLDOWN = 60        # one SMS per user per minute
@@ -136,7 +141,7 @@ error_log = _file_logger("ironpeak.errors", "error.log", "%(asctime)s %(levelnam
 
 _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 _FAILURE_WORDS = ("FAILED", "BLOCKED", "DENIED", "THROTTLED", "LOCKED", "EXPIRED", "EXCEEDED",
-                  "UNAUTHORIZED", "TOO_LARGE", "INVALID", "ERROR")
+                  "UNAUTHORIZED", "TOO_LARGE", "INVALID", "ERROR", "STEP_UP_REQUIRED")
 
 
 def clean_for_log(value, limit=200):
@@ -261,7 +266,8 @@ def init_db():
         mfa_attempts INTEGER NOT NULL DEFAULT 0,
         pending_totp TEXT,                 -- secret shown during enrolment, not yet confirmed
         ip_address TEXT,
-        user_agent TEXT
+        user_agent TEXT,
+        auth_time REAL                     -- last full proof of identity (login or step-up)
     );
     CREATE TABLE IF NOT EXISTS login_failures (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -353,9 +359,9 @@ def init_db():
             if col not in bcols:
                 db.execute(f"ALTER TABLE bookings ADD COLUMN {col} TEXT")
         scols = [row[1] for row in db.execute("PRAGMA table_info(sessions)")]
-        for col in ("ip_address", "user_agent"):
+        for col, ddl in (("ip_address", "TEXT"), ("user_agent", "TEXT"), ("auth_time", "REAL")):
             if col not in scols:
-                db.execute(f"ALTER TABLE sessions ADD COLUMN {col} TEXT")
+                db.execute(f"ALTER TABLE sessions ADD COLUMN {col} {ddl}")
         db.commit()
 
     db.close()
@@ -368,6 +374,11 @@ def _sid_hash(sid):
     return hashlib.sha256(sid.encode()).hexdigest()
 
 
+def _client_agent():
+    """The User-Agent exactly as it is stored with the session (cleaned, capped)."""
+    return clean_for_log(request.headers.get("User-Agent", "-"), 120)
+
+
 def start_session(user_id, mfa_ok):
     """Brand-new session id at every login / privilege change (anti-fixation)."""
     old_sid = session.get("sid")
@@ -377,10 +388,10 @@ def start_session(user_id, mfa_ok):
     sid = secrets.token_urlsafe(32)
     now = time.time()
     get_db().execute(
-        "INSERT INTO sessions (sid_hash, user_id, created, last_seen, mfa_ok, ip_address, user_agent) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO sessions (sid_hash, user_id, created, last_seen, mfa_ok, ip_address, user_agent, auth_time) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (_sid_hash(sid), user_id, now, now, 1 if mfa_ok else 0, request.remote_addr,
-         clean_for_log(request.headers.get("User-Agent", "-"), 120))
+         _client_agent(), now)
     )
     get_db().commit()
     session["sid"] = sid
@@ -428,7 +439,11 @@ def load_session():
     db.commit()
     if row["mfa_ok"]:
         g.user = {"id": user["id"], "username": user["username"], "name": user["full_name"],
-                  "role": user["role"], "sid_hash": row["sid_hash"]}
+                  "role": user["role"], "sid_hash": row["sid_hash"],
+                  # context for the Zero Trust policy (authorize): how fresh the proof of
+                  # identity is, and where the session was established
+                  "auth_time": row["auth_time"] or row["created"],
+                  "session_ip": row["ip_address"], "session_agent": row["user_agent"]}
     else:
         g.pending = {"session": row, "user": user}
     return None
@@ -621,6 +636,88 @@ def login_required(role=None):
 
 def bad_request(msg):
     return render_template("error.html", msg=msg), 400
+
+
+# ---------------------------------------------------------------- Zero Trust: one policy decision point
+# Day 13 (CISA ZTMM "Applications & Workloads - access", NIST SP 800-207 tenets 3, 4 and 6).
+# Every access to a member's record goes through authorize(). It decides per request from
+# context - who is asking, which action, whose record, how sensitive the data is, how fresh the
+# last proof of identity is, and whether the session moved to another IP / device - and EVERY
+# decision (allow, step-up, deny) is written to logs/security.log and the audit_logs table.
+# Anything not listed below is denied (default deny).
+ALLOW, STEP_UP, DENY = "allow", "step_up", "deny"
+POLICY_ACTIONS = {
+    "member.read_health": "sensitive",   # goals + health notes (DPDP: health data)
+    "member.update_plan": "normal",      # trainer writes a workout plan
+}
+_POLICY_EVENTS = {ALLOW: "POLICY_ALLOW", STEP_UP: "POLICY_STEP_UP_REQUIRED", DENY: "POLICY_DENIED"}
+
+
+def _session_moved(user):
+    """True if this request comes from a different IP or User-Agent than the session was created on."""
+    return (user["session_ip"] not in (None, request.remote_addr)
+            or user["session_agent"] not in (None, _client_agent()))
+
+
+def _decide(user, action, member):
+    if not user:
+        return DENY, "not authenticated"
+    if action not in POLICY_ACTIONS:
+        return DENY, "action not in policy (default deny)"
+    if member is None or member["role"] != "member":
+        return DENY, "no such member"
+    own = user["role"] == "member" and user["id"] == member["id"]
+    assigned = user["role"] == "trainer" and member["trainer_id"] == user["id"]
+    if action == "member.update_plan":
+        return (ALLOW, "assigned trainer") if assigned else (DENY, "not the assigned trainer")
+    if own:
+        return ALLOW, "own record"
+    if not assigned:
+        return DENY, "not own record and not the assigned trainer"
+    # Sensitive data of SOMEONE ELSE: the session alone is not trusted
+    age = int(time.time() - user["auth_time"])
+    if age > STEP_UP_MAX_AGE:
+        return STEP_UP, f"last proof of identity {age}s ago (limit {STEP_UP_MAX_AGE}s)"
+    if _session_moved(user):
+        return STEP_UP, "session is being used from a new IP address or device"
+    return ALLOW, f"assigned trainer, identity proven {age}s ago"
+
+
+def authorize(action, member=None):
+    """The single policy decision point. Returns (decision, reason) and logs the decision."""
+    user = g.get("user")
+    decision, reason = _decide(user, action, member)
+    target = member["id"] if member is not None else "-"
+    log_audit(user["id"] if user else None, _POLICY_EVENTS[decision],
+              f"action={action} member={target} decision={decision} reason={reason}")
+    return decision, reason
+
+
+def _verify_step_up_proof(proof):
+    """Step-up = a NEW proof of identity: a TOTP code if the user has MFA, else the password."""
+    row = get_db().execute("SELECT password, totp_secret, totp_last_step FROM users WHERE id=?",
+                           (g.user["id"],)).fetchone()
+    if row["totp_secret"]:
+        return verify_totp(g.user["id"], row["totp_secret"], proof, row["totp_last_step"])
+    return verify_password(row["password"], proof)
+
+
+def step_up(proof):
+    """Check a step-up proof; on success a fresh session (new id, auth_time = now, current IP/device).
+
+    Failures use the same lockout budget as the login, so step-up cannot be brute-forced.
+    Returns None on success, else an error message.
+    """
+    ip = request.remote_addr or "127.0.0.1"
+    if login_blocked(g.user["username"], ip):
+        log_audit(g.user["id"], "STEP_UP_THROTTLED", "Step-up blocked by throttling")
+        return "Too many failed attempts. Please wait 15 minutes and try again."
+    if not _verify_step_up_proof(proof):
+        record_login_failure(g.user["username"], ip, g.user["id"], "STEP_UP_")
+        return "Verification failed."
+    start_session(g.user["id"], mfa_ok=True)     # privilege change -> new session id (anti-fixation)
+    log_audit(g.user["id"], "STEP_UP_SUCCESS", "Fresh proof of identity; session re-issued")
+    return None
 
 
 # ---------------------------------------------------------------- web pages
@@ -836,6 +933,35 @@ def revoke_sessions():
     return redirect(url_for("account", m="revoked"))
 
 
+# ---------------------------------------------------------------- Zero Trust step-up (Day 13)
+@app.route("/step-up", methods=["GET", "POST"])
+@login_required()
+def step_up_page():
+    """Asked for by authorize() before sensitive data is shown: prove who you are again."""
+    nxt = request.values.get("next", "")
+    nxt = nxt if nxt in STEP_UP_NEXT_PAGES else "/"          # no open redirect
+    uses_totp = bool(get_db().execute("SELECT totp_secret FROM users WHERE id=?",
+                                      (g.user["id"],)).fetchone()[0])
+    error = None
+    if request.method == "POST":
+        error = step_up(request.form.get("proof", ""))
+        if error is None:
+            return redirect(nxt)
+    return render_template("step_up.html", user=current_user(), uses_totp=uses_totp,
+                           next=nxt, error=error, max_minutes=max(1, STEP_UP_MAX_AGE // 60))
+
+
+@app.route("/api/v1/step-up", methods=["POST"])
+@login_required()
+def api_step_up():
+    """JSON step-up for the mobile app: {"totp": "123456"} (MFA users) or {"password": "..."}."""
+    data = request.get_json(silent=True) or {}
+    error = step_up(str(data.get("totp") or data.get("password") or ""))
+    if error:
+        return jsonify({"ok": False, "error": error}), 401
+    return jsonify({"ok": True, "valid_for_seconds": STEP_UP_MAX_AGE})
+
+
 # ---------------------------------------------------------------- forgot password (OTP by SMS)
 @app.route("/forgot", methods=["GET", "POST"])
 def forgot():
@@ -1009,16 +1135,19 @@ def book():
 def trainer_home():
     db = get_db()
     members = db.execute(
-        "SELECT id, full_name, plan, plan_expiry, phone, goals, health_notes, workout_plan "
-        "FROM users WHERE trainer_id=? ORDER BY full_name",
+        "SELECT id, role, trainer_id, full_name, plan, plan_expiry, phone, goals, health_notes, workout_plan "
+        "FROM users WHERE trainer_id=? AND role='member' ORDER BY full_name",
         (g.user["id"],)
     ).fetchall()
+    # Zero Trust: health notes are shown only if the policy allows it for THIS request
+    health_visible = {m["id"]: authorize("member.read_health", m)[0] == ALLOW for m in members}
     bookings = db.execute(
         "SELECT b.slot_date, b.slot_time, u.full_name, u.phone FROM bookings b JOIN users u ON u.id=b.member_id "
         "WHERE b.trainer_id=? ORDER BY slot_date, slot_time",
         (g.user["id"],)
     ).fetchall()
-    return render_template("trainer.html", user=current_user(), members=members, bookings=bookings)
+    return render_template("trainer.html", user=current_user(), members=members, bookings=bookings,
+                           health_visible=health_visible, step_up_minutes=max(1, STEP_UP_MAX_AGE // 60))
 
 
 @app.route("/trainer/plan", methods=["POST"])
@@ -1031,13 +1160,9 @@ def save_plan():
         log_audit(g.user["id"], "INPUT_VALIDATION_FAILED", "Invalid member id or workout plan too long")
         return bad_request(f"Workout plans are limited to {MAX_WORKOUT_PLAN} characters.")
 
-    # BOLA / IDOR check: the target member must be assigned to this trainer
-    assigned = db.execute(
-        "SELECT id FROM users WHERE id=? AND trainer_id=? AND role='member'",
-        (int(member_id), g.user["id"])
-    ).fetchone()
-
-    if not assigned:
+    # BOLA / IDOR check, decided by the central Zero Trust policy
+    target = db.execute("SELECT id, role, trainer_id FROM users WHERE id=?", (int(member_id),)).fetchone()
+    if authorize("member.update_plan", target)[0] != ALLOW:
         log_audit(g.user["id"], "BOLA_ATTEMPT_BLOCKED", f"Trainer attempted to modify plan for unassigned member {member_id}")
         return render_template("error.html", msg="Access denied: You are not authorized to modify workout plans for this member."), 403
 
@@ -1090,11 +1215,17 @@ def api_member(member_id):
         "SELECT id, username, full_name, role, phone, plan, plan_expiry, trainer_id, goals, health_notes, "
         "workout_plan FROM users WHERE id=?", (member_id,)
     ).fetchone()
-    # Same 403 for "not yours" and "does not exist" so ids cannot be enumerated
-    if not m or (caller_role == "member" and caller_id != member_id) or \
-            (caller_role == "trainer" and m["trainer_id"] != caller_id):
+    # The record contains health notes, so the central Zero Trust policy decides
+    decision, reason = authorize("member.read_health", m)
+    if decision == DENY:
+        # Same 403 for "not yours" and "does not exist" so ids cannot be enumerated
         log_audit(caller_id, "API_IDOR_BLOCKED", f"User {caller_id} ({caller_role}) denied access to member {member_id}")
         return jsonify({"error": "Access denied"}), 403
+    if decision == STEP_UP:
+        resp = jsonify({"error": "step-up required", "reason": reason,
+                        "step_up": "POST /api/v1/step-up with {\"totp\": \"123456\"}"})
+        resp.headers["WWW-Authenticate"] = f'StepUp realm="ironpeak", max_age="{STEP_UP_MAX_AGE}"'
+        return resp, 401
 
     # Data minimisation DTO (ASVS 14.2.6 & DPDP Act 2023): no secrets, masked phone
     phone = m["phone"] or ""

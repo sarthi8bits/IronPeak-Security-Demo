@@ -1,0 +1,7 @@
+App under test: /tmp/ip-before -> http://127.0.0.1:63574   (freshness window for this proof: 5s)
+  logged in as coach.vikas (trainer of rahul, id 3) with password + TOTP
+  A. right after login                         GET /api/v1/members/3 -> 200 ALLOWED   health_notes = 'Mild asthma - carries inhaler'
+  B. 6s later, same session                    GET /api/v1/members/3 -> 200 ALLOWED   health_notes = 'Mild asthma - carries inhaler'
+
+Decisions logged in logs/security.log:
+  (none - this version has no policy decision point, nothing about these reads is logged)

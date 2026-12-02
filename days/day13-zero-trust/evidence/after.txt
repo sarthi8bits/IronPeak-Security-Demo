@@ -1,0 +1,16 @@
+App under test: /Users/s.d./main/Personal/college/IronPeak_Fitness -> http://127.0.0.1:63588   (freshness window for this proof: 5s)
+  logged in as coach.vikas (trainer of rahul, id 3) with password + TOTP
+  A. right after login                         GET /api/v1/members/3 -> 200 ALLOWED   health_notes = 'Mild asthma - carries inhaler'
+  B. 6s later, same session                    GET /api/v1/members/3 -> 401 ASKS FOR PROOF   {"error": "step-up required", "reason": "last proof of identity 6s ago (limit 5s)", "step_up": "POST /api/v1/step-up with {\"totp\": \"123456\"}"}
+  step-up with a new TOTP code                 POST /api/v1/step-up -> 200 {'ok': True, 'valid_for_seconds': 5}
+  C. after step-up                             GET /api/v1/members/3 -> 200 ALLOWED   health_notes = 'Mild asthma - carries inhaler'
+  D. same cookie on another device             GET /api/v1/members/3 -> 401 ASKS FOR PROOF   {"error": "step-up required", "reason": "session is being used from a new IP address or device", "step_up": "POST /api/v1/step-up with {\"totp\": \"123456\"}"}
+
+Decisions logged in logs/security.log:
+  06:10:09  POLICY_ALLOW             user=1  action=member.read_health member=3 decision=allow reason=assigned trainer, identity proven 0s ago
+  06:10:09  POLICY_ALLOW             user=1  action=member.read_health member=5 decision=allow reason=assigned trainer, identity proven 0s ago
+  06:10:09  POLICY_ALLOW             user=1  action=member.read_health member=3 decision=allow reason=assigned trainer, identity proven 0s ago
+  06:10:15  POLICY_STEP_UP_REQUIRED  user=1  action=member.read_health member=3 decision=step_up reason=last proof of identity 6s ago (limit 5s)
+  06:10:15  STEP_UP_SUCCESS          user=1  Fresh proof of identity; session re-issued
+  06:10:15  POLICY_ALLOW             user=1  action=member.read_health member=3 decision=allow reason=assigned trainer, identity proven 0s ago
+  06:10:15  POLICY_STEP_UP_REQUIRED  user=1  action=member.read_health member=3 decision=step_up reason=session is being used from a new IP address or device

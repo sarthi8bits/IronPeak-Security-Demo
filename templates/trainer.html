@@ -52,7 +52,14 @@
     <div class="plan-box">
       <p class="tight"><strong>Fitness Goals:</strong> {{ m.goals or 'No goals specified' }}</p>
       
-      {% if m.health_notes %}
+      {% if not health_visible[m.id] %}
+        <!-- ZERO TRUST (Day 13): the policy asked for a fresh proof of identity first -->
+        <p class="note-locked">
+          <span class="lock-badge">Health notes locked</span>
+          Confirm it is you to view them (valid for {{ step_up_minutes }} min).
+          <a class="lock-link" href="/step-up?next=/trainer">Verify now</a>
+        </p>
+      {% elif m.health_notes %}
         <p class="note-head-danger">
           <span class="health-badge">Confidential Medical Note</span>
           <strong>{{ m.health_notes }}</strong>

@@ -48,6 +48,24 @@ def api_member_hardened(member_id):
     return jsonify(dict(m))
 
 
+@app.route("/api/v2/members/<int:member_id>")
+def api_member_zero_trust(member_id):
+    # ok: ironpeak-object-by-url-id-without-owner-check
+    m = get_db().execute("SELECT id, role, trainer_id FROM users WHERE id=?", (member_id,)).fetchone()
+    decision, _reason = authorize("member.read_health", m)     # Day 13 central policy decides
+    if decision != "allow":
+        return jsonify({"error": "Access denied"}), 403
+    return jsonify(dict(m))
+
+
+@app.route("/api/v3/members/<int:member_id>")
+def api_member_policy_on_wrong_object(member_id):
+    # ruleid: ironpeak-object-by-url-id-without-owner-check
+    m = get_db().execute("SELECT * FROM users WHERE id=?", (member_id,)).fetchone()
+    authorize("member.read_health", None)                     # policy never sees the loaded record
+    return jsonify(dict(m))
+
+
 @app.route("/member")
 def member_page():
     # ok: ironpeak-object-by-url-id-without-owner-check
@@ -60,4 +78,8 @@ def get_db():
 
 
 def current_user():
+    raise NotImplementedError
+
+
+def authorize(action, record):
     raise NotImplementedError

@@ -117,7 +117,9 @@ IronPeak_Fitness/
 │   ├── day08-dast/
 │   ├── day09-report-parser/
 │   ├── day10-secret-scanner/
-│   └── day11-security-pipeline/
+│   ├── day11-security-pipeline/
+│   ├── day12-detect-and-defend-ai/
+│   └── day13-zero-trust/
 ├── kiranalink-orders-service/ Day 2 exercise (separate nested repository)
 ├── .github/workflows/security.yml  Day 11 pipeline: SAST, pip-audit, gitleaks, secrets, tests, ZAP, parser gate
 ├── .pre-commit-config.yaml    gitleaks + Bandit + Semgrep custom rules on every commit
@@ -139,6 +141,8 @@ IronPeak_Fitness/
 | 9 | Report parser: Bandit + Semgrep + ZAP → prioritised plan, CVSS | [days/day09-report-parser](days/day09-report-parser/) |
 | 10 | Our pipeline tool: secret scanner | [days/day10-secret-scanner](days/day10-secret-scanner/) + [tools/](tools/) |
 | 11 | Security pipeline (GitHub Actions) with real gates, trend.csv | [days/day11-security-pipeline](days/day11-security-pipeline/) + [.github/workflows/security.yml](.github/workflows/security.yml) |
+| 12 | Anomaly detector + mock AI assistant with 5 guardrails | [days/day12-detect-and-defend-ai](days/day12-detect-and-defend-ai/) + [addons/](addons/) |
+| 13 | Zero Trust scorecard (CISA ZTMM v2.0), NIST 800-207 tenet map, ZT control: central policy + step-up | [days/day13-zero-trust](days/day13-zero-trust/) |
 
 Each day folder has its own `README.md` with the task, the deliverables and how to reproduce the results.
 

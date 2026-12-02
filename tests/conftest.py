@@ -10,6 +10,7 @@ The tests attack a REAL running copy of the app over HTTP (requests -> 127.0.0.1
 The app is copied to a temp folder and started with a fresh database containing only the
 course demo accounts, so every run starts from the same state and the real gym.db is untouched.
 """
+import contextlib
 import os
 import re
 import shutil
@@ -47,6 +48,18 @@ def _free_port():
 @pytest.fixture(scope="session")
 def base_url():
     """Start the app under test on 127.0.0.1 with a fresh demo database."""
+    with running_app() as (url, _work):
+        print(f"\n[api-tests] app under test: {APP_DIR} -> {url}")
+        yield url
+
+
+@contextlib.contextmanager
+def running_app(extra_env=None):
+    """Start a fresh copy of the app on 127.0.0.1; yields (url, work_dir), stops it afterwards.
+
+    extra_env overrides settings, e.g. {"IRONPEAK_STEP_UP_SECONDS": "2"} for the Day 13 tests.
+    Logs of that copy are in work_dir/logs (security.log).
+    """
     work = tempfile.mkdtemp(prefix="ironpeak-apitest-")
     for name in ("app.py", "common-passwords.txt"):
         if os.path.exists(os.path.join(APP_DIR, name)):
@@ -57,26 +70,27 @@ def base_url():
     port = _free_port()
     env = dict(os.environ, PORT=str(port), SECRET_KEY="apitest-" + "k" * 40, COOKIE_SECURE="0",
                IRONPEAK_DEMO_DATA="1", IRONPEAK_DB=os.path.join(work, "gym.db"),
-               IRONPEAK_LOG_DIR=os.path.join(work, "logs"))
+               IRONPEAK_LOG_DIR=os.path.join(work, "logs"), **(extra_env or {}))
     log = open(os.path.join(work, "server.log"), "w")
     # The app's own entry point (python app.py), in its own process group so a
     # debug reloader child (original version) is stopped too.
     proc = subprocess.Popen([sys.executable, "app.py"], cwd=work, env=env, stdout=log,  # nosec B603 # starts the app under test: fixed argv, no shell, no user input
                             stderr=subprocess.STDOUT, start_new_session=True)
     url = f"http://127.0.0.1:{port}"
-    for _ in range(80):
-        try:
-            requests.get(url + "/login", timeout=1)
-            break
-        except requests.ConnectionError:
-            if proc.poll() is not None:
-                pytest.exit(f"app failed to start, see {log.name}")
-            time.sleep(0.25)
-    print(f"\n[api-tests] app under test: {APP_DIR} -> {url}")
-    yield url
-    os.killpg(proc.pid, signal.SIGTERM)
-    proc.wait(timeout=10)
-    log.close()
+    try:
+        for _ in range(80):
+            try:
+                requests.get(url + "/login", timeout=1)
+                break
+            except requests.ConnectionError:
+                if proc.poll() is not None:
+                    pytest.exit(f"app failed to start, see {log.name}")
+                time.sleep(0.25)
+        yield url, work
+    finally:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=10)
+        log.close()
 
 
 # ---------------------------------------------------------------- helpers
